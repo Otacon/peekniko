@@ -28,7 +28,7 @@ internal class SummaryViewModel(
     private val timeFormatter: TimeFormatter,
     private val curlExporter: ClipboardExporter,
     private val textExporter: ClipboardExporter,
-) : ViewModel(backgroundDispatcher) {
+) : ViewModel() {
     private val transaction = repository.observeById(transactionId)
     private var latestCall: NetworkCall? = null
 
