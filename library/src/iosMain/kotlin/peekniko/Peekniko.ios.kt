@@ -16,6 +16,14 @@ public fun Peekniko.open(from: UIViewController? = null) {
     PeeknikoPresenter.present(from)
 }
 
+/**
+ * Registers the view controller that [open] presents. The Peekniko Swift package calls this from
+ * `PeeknikoSwiftUI.install()`; [onClose] dismisses the inspector.
+ */
+public fun Peekniko.setViewControllerFactory(factory: (onClose: () -> Unit) -> UIViewController) {
+    PeeknikoPresenter.viewControllerFactory = factory
+}
+
 public fun Peekniko.isPeeknikoNotification(notification: UNNotification): Boolean =
     notification.request.identifier == IosNotifications.NOTIFICATION_ID
 

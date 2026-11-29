@@ -1,10 +1,5 @@
 package peekniko.internal.support
 
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.window.ComposeUIViewController
-import peekniko.Peekniko
-import peekniko.ui.Screen
 import platform.UIKit.UIApplication
 import platform.UIKit.UIModalPresentationFullScreen
 import platform.UIKit.UISceneActivationStateForegroundActive
@@ -18,25 +13,21 @@ import kotlin.native.ref.WeakReference
 internal object PeeknikoPresenter {
     private var presented: WeakReference<UIViewController>? = null
 
+    /** Builds the inspector UI; registered by the Swift package (`PeeknikoSwiftUI.install()`). */
+    var viewControllerFactory: ((onClose: () -> Unit) -> UIViewController)? = null
+
     fun present(from: UIViewController?) {
         if (presented?.value?.presentingViewController != null) return
         val presenter = from ?: topViewController() ?: return
-        val controller = createViewController(onClose = ::dismiss)
+        val factory = viewControllerFactory ?: run {
+            println("Peekniko: no UI installed. Call PeeknikoSwiftUI.install() when the app starts.")
+            return
+        }
+        val controller = factory(::dismiss)
         controller.modalPresentationStyle = UIModalPresentationFullScreen
         presented = WeakReference(controller)
         presenter.presentViewController(controller, animated = true, completion = null)
     }
-
-    private fun createViewController(onClose: () -> Unit): UIViewController =
-        ComposeUIViewController(
-            configure = {
-                // Peekniko runs inside host apps whose Info.plist it does not control, so a missing
-                // CADisableMinimumFrameDurationOnPhone entry must not crash them.
-                enforceStrictPlistSanityCheck = false
-            },
-        ) {
-            Peekniko.Screen(modifier = Modifier.fillMaxSize(), onClose = onClose)
-        }
 
     private fun dismiss() {
         presented?.value?.dismissViewControllerAnimated(true, completion = null)

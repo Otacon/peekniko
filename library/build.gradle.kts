@@ -23,7 +23,6 @@ composeCompiler {
             KotlinPlatformType.js,
             KotlinPlatformType.jvm,
             KotlinPlatformType.wasm,
-            KotlinPlatformType.native,
             KotlinPlatformType.common,
         )
     )
@@ -121,7 +120,6 @@ kotlin {
                 api(libs.compose.ui)
             }
         }
-        iosMain { dependsOn(composeMain) }
         jvmMain {
             dependsOn(composeMain)
             dependencies {

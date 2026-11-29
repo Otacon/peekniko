@@ -12,6 +12,7 @@ struct PeeknikoApp: App {
             configuration.sqlDelightStorage(name: "peekniko.db")
         }
         precondition(Peekniko.shared.registerUrlProtocol(), "Failed to register Peekniko URLProtocol")
+        PeeknikoSwiftUI.install()
         _viewModel = State(initialValue: SampleViewModel())
     }
 
