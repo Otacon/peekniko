@@ -21,7 +21,7 @@ internal class BodyViewModel(
     private val isRequest: Boolean,
     private val bodyFileWriter: BodyFileWriter? = null,
     backgroundDispatcher: CoroutineDispatcher = Dispatchers.Default,
-) : ViewModel(backgroundDispatcher) {
+) : ViewModel() {
 
     private val theme = MutableStateFlow(themeProvider.theme)
     private val isPrettyPrintEnabled = MutableStateFlow(true)
