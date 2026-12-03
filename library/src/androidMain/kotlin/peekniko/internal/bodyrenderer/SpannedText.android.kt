@@ -1,42 +1,33 @@
 package peekniko.internal.bodyrenderer
 
+import android.graphics.Typeface
 import android.text.SpannableStringBuilder
 import android.text.Spanned
-import android.text.SpannedString as AndroidSpannedString
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
-import android.graphics.Typeface
 import android.widget.TextView
 
-internal actual fun platformSpannedTextBuilderFactory(): SpannedTextBuilderFactory =
-    SpannedTextBuilderFactory { SpannedTextBuilderDefault() }
+internal val SpannedText.platformText: Spanned
+    get() = (this as StyledText).toSpannable()
 
-internal class SpannedTextBuilderDefault : SpannedTextBuilder {
-    private val platformText = SpannableStringBuilder()
-
-    override fun append(text: String, color: Color?, isBold: Boolean) {
-        if (text.isEmpty()) return
-        val start = platformText.length
-        platformText.append(text)
-        color?.let {
-            platformText.setSpan(ForegroundColorSpan(it.platformColor), start, platformText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+/**
+ * This text with Android spans. Adding a span makes Android check every span already there, so this takes
+ * quadratic time: keep it to texts small enough to display whole, such as a page of a [PagedBodyFile].
+ */
+internal fun StyledText.toSpannable(): SpannableStringBuilder {
+    val spannable = SpannableStringBuilder(text)
+    for (run in 0 until runs.size) {
+        val start = runs.start(run)
+        val end = runs.end(run)
+        if (runs.hasColor(run)) {
+            spannable.setSpan(ForegroundColorSpan(runs.color(run)), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
-        if (isBold) {
-            platformText.setSpan(StyleSpan(Typeface.BOLD), start, platformText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        if (runs.isBold(run)) {
+            spannable.setSpan(StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
     }
-
-    override fun append(other: SpannedText) {
-        platformText.append(other.platformText)
-    }
-
-    override fun build(): SpannedText = NativeSpannedText(AndroidSpannedString(platformText))
+    return spannable
 }
-
-internal class NativeSpannedText(val platformText: AndroidSpannedString) : SpannedText
-
-internal val SpannedText.platformText: AndroidSpannedString
-    get() = (this as NativeSpannedText).platformText
 
 internal fun TextView.setSpannedText(text: SpannedText?) {
     this.text = (text ?: spannedText()).platformText

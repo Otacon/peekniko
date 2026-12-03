@@ -6,19 +6,17 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.widget.ImageView
-import android.widget.TextView
 import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import peekniko.Peekniko
-import peekniko.internal.bodyrenderer.platformText
-import peekniko.internal.bodyrenderer.spannedText
 import peekniko.internal.support.FlowCollectionFragment
 import peekniko.internal.support.decodeBitmap
 import peekniko.internal.support.viewById
 import peekniko.internal.support.viewModels
 import peekniko.library.R
+import peekniko.ui.views.PagedTextView
 
 internal class BodyFragment : FlowCollectionFragment(
     contentLayoutId = R.layout.fragment_network_call_body,
@@ -35,7 +33,7 @@ internal class BodyFragment : FlowCollectionFragment(
     private val progress: View by viewById(R.id.bodyProgress)
     private val content: View by viewById(R.id.bodyScrollView)
     private val emptyScreen: View by viewById(R.id.bodyEmptyScreen)
-    private val body: TextView by viewById(R.id.bodyText)
+    private val body: PagedTextView by viewById(R.id.bodyText)
     private val image: ImageView by viewById(R.id.bodyImage)
 
     private val menuHost: MenuHost get() = (requireParentFragment() as NetworkCallDetailFragment).menuHost
@@ -94,6 +92,7 @@ internal class BodyFragment : FlowCollectionFragment(
         val isEmpty = when (val stateBody = state.body) {
             is BodyViewModel.Body.Image -> {
                 val bitmap = stateBody.bytes.decodeBitmap()
+                body.setFile(null)
                 if (bitmap != null) {
                     image.setImageBitmap(bitmap)
                     image.isVisible = true
@@ -108,13 +107,21 @@ internal class BodyFragment : FlowCollectionFragment(
                 false
             }
 
-            is BodyViewModel.Body.Text, null -> {
-                val platformText = (stateBody?.text ?: spannedText()).platformText
+            is BodyViewModel.Body.File -> {
                 image.setImageDrawable(null)
                 image.isVisible = false
                 body.isVisible = true
-                body.text = platformText
-                platformText.isBlank()
+                body.setFile(stateBody.file)
+                body.pageCount == 0
+            }
+
+            // Bodies are only text when the ViewModel has no BodyFileWriter.
+            is BodyViewModel.Body.Text, null -> {
+                image.setImageDrawable(null)
+                image.isVisible = false
+                body.setFile(null)
+                body.text = null
+                true
             }
         }
         when {

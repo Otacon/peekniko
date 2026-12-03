@@ -9,11 +9,11 @@ import io.kotest.matchers.shouldBe
 
 internal class SpannedTextPlatformTest : FunSpec({
     test("builds Android spanned text with color and bold style") {
-        val builder = platformSpannedTextBuilderFactory().create()
+        val builder = StyledTextBuilder()
         builder.append("plain ")
         builder.append("bold", Color(255, 0, 0), isBold = true)
 
-        val text = (builder.build() as NativeSpannedText).platformText
+        val text = builder.build().platformText
 
         text.toString() shouldBe "plain bold"
         text.getSpanStart(text.getSpans(6, 10, ForegroundColorSpan::class.java).single()) shouldBe 6

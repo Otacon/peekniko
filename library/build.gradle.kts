@@ -121,9 +121,14 @@ kotlin {
                 api(libs.compose.ui)
             }
         }
+        val jvmAndAndroidMain = create("jvmAndroidMain") {
+            dependsOn(commonMain.get())
+        }
+        androidMain { dependsOn(jvmAndAndroidMain) }
         iosMain { dependsOn(composeMain) }
         jvmMain {
             dependsOn(composeMain)
+            dependsOn(jvmAndAndroidMain)
             dependencies {
                 implementation(libs.kotlinx.coroutines.swing)
             }

@@ -102,6 +102,10 @@ public object Peekniko {
             textExporter = textExporter,
         )
 
+    private val bodyFileWriter: BodyFileWriter by lazy {
+        PagedBodyFileWriter(createBodyFileStore())
+    }
+
     internal fun createBodyViewModel(transactionId: String, isRequest: Boolean): BodyViewModel =
         BodyViewModel(
             repository = networkRepository,
@@ -109,5 +113,6 @@ public object Peekniko {
             bodyRenderer = bodyRenderer,
             transactionId = transactionId,
             isRequest = isRequest,
+            bodyFileWriter = bodyFileWriter,
         )
 }

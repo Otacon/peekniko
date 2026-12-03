@@ -16,6 +16,7 @@ import peekniko.internal.bodyrenderer.*
 internal class BodyViewModelTest : FunSpec({
     suspend fun withFixture(
         isRequest: Boolean,
+        bodyFileWriter: BodyFileWriter? = null,
         block: suspend BodyViewModel.(MutableSharedFlow<NetworkCall?>) -> Unit,
     ) {
         // Retain the emission if the eagerly started collector hasn't subscribed yet.
@@ -33,6 +34,7 @@ internal class BodyViewModelTest : FunSpec({
                     ),
                     transactionId = "call-id",
                     isRequest = isRequest,
+                    bodyFileWriter = bodyFileWriter,
                     backgroundDispatcher = backgroundDispatcher,
                 )
             },
@@ -398,7 +400,81 @@ internal class BodyViewModelTest : FunSpec({
             }
         }
     }
+
+    context("with a body file writer") {
+        val call = sampleCall(
+            id = "call-id",
+            request = sampleRequest(
+                body = """{"a":1}""".encodeToByteArray(),
+                headers = listOf(NetworkHeader("Content-Type", "application/json")),
+            ),
+        )
+
+        test("writes the displayed body to a file named after the call, side and variant") {
+            val writer = FakeBodyFileWriter()
+            withFixture(isRequest = true, bodyFileWriter = writer) { transaction ->
+                state.test {
+                    awaitItem()
+                    transaction.emit(call)
+                    (awaitItem().body as BodyViewModel.Body.File).file.name shouldBe "call-id-request-pretty-Light"
+                    cancelAndIgnoreRemainingEvents()
+                }
+            }
+            writer.written.keys.toList() shouldBe listOf("call-id-request-pretty-Light")
+            (writer.written.getValue("call-id-request-pretty-Light") as SpannedTextBBText).text shouldBe
+                    "[c=Light.separator]{[/c]\n  [c=Light.key]\"a\"[/c][c=Light.separator]:[/c] [c=Light.integer]1[/c]\n" +
+                    "[c=Light.separator]}[/c]"
+        }
+
+        test("writes the raw body to its own file") {
+            val writer = FakeBodyFileWriter()
+            withFixture(isRequest = true, bodyFileWriter = writer) { transaction ->
+                state.test {
+                    awaitItem()
+                    transaction.emit(call)
+                    awaitItem()
+                    onPrettyPrintClick(false)
+                    awaitItem()
+                    (awaitItem().body as BodyViewModel.Body.File).file.name shouldBe "call-id-request-plain"
+                    cancelAndIgnoreRemainingEvents()
+                }
+            }
+        }
+
+        test("shows nothing when the file cannot be written") {
+            val writer = FakeBodyFileWriter(failing = true)
+            withFixture(isRequest = true, bodyFileWriter = writer) { transaction ->
+                state.test {
+                    awaitItem()
+                    transaction.emit(call)
+                    awaitItem().body shouldBe null
+                    cancelAndIgnoreRemainingEvents()
+                }
+            }
+        }
+
+        test("deletes its files when cleared") {
+            val writer = FakeBodyFileWriter()
+            withFixture(isRequest = false, bodyFileWriter = writer) {}
+            writer.deletedPrefixes shouldBe listOf("call-id-response-")
+        }
+    }
 })
+
+private class FakeBodyFileWriter(private val failing: Boolean = false) : BodyFileWriter {
+    val written = mutableMapOf<String, SpannedText>()
+    val deletedPrefixes = mutableListOf<String>()
+
+    override fun write(name: String, text: SpannedText): PagedBodyFile {
+        if (failing) error("Disk full")
+        written[name] = text
+        return PagedBodyFile(MemoryBodyFileStore(), name)
+    }
+
+    override fun delete(prefix: String) {
+        deletedPrefixes += prefix
+    }
+}
 
 private val BodyViewModel.Body?.bbText: String
     get() = ((this as BodyViewModel.Body.Text).text as SpannedTextBBText).text

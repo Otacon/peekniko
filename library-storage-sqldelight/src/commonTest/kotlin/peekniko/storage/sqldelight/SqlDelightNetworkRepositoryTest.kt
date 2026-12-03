@@ -148,6 +148,27 @@ internal class SqlDelightNetworkRepositoryTest : FunSpec({
         }
     }
 
+    context("body size limit") {
+        test("stores a request body at the limit") {
+            repository.insert("request-at-limit", sampleRequest(body = ByteArray(MAX_STORED_BODY_SIZE))).await()
+
+            repository.getById("request-at-limit")!!.request.body?.size shouldBe MAX_STORED_BODY_SIZE
+        }
+
+        test("drops a request body over the limit") {
+            repository.insert("request-over-limit", sampleRequest(body = ByteArray(MAX_STORED_BODY_SIZE + 1))).await()
+
+            repository.getById("request-over-limit")!!.request.body shouldBe null
+        }
+
+        test("drops a response body over the limit") {
+            repository.insert("response-over-limit", sampleRequest()).await()
+            repository.insert("response-over-limit", sampleResponse(body = ByteArray(MAX_STORED_BODY_SIZE + 1))).await()
+
+            (repository.getById("response-over-limit")!!.response as NetworkResponse.Response).body shouldBe null
+        }
+    }
+
     context("response insertion") {
         context("stored response fields") {
             beforeTest {

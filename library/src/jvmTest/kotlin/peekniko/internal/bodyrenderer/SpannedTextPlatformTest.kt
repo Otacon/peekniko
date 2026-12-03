@@ -7,7 +7,7 @@ import io.kotest.matchers.shouldBe
 
 internal class SpannedTextPlatformTest : FunSpec({
     test("builds styled Compose text") {
-        val builder = platformSpannedTextBuilderFactory().create()
+        val builder = StyledTextBuilder()
         builder.append("plain ")
         builder.append("bold", Color(255, 0, 0), isBold = true)
 
@@ -22,9 +22,9 @@ internal class SpannedTextPlatformTest : FunSpec({
     }
 
     test("copies styles when appending another builder") {
-        val inner = platformSpannedTextBuilderFactory().create()
+        val inner = StyledTextBuilder()
         inner.append("red", Color(255, 0, 0))
-        val outer = platformSpannedTextBuilderFactory().create()
+        val outer = StyledTextBuilder()
         outer.append("> ")
         outer.append(inner.build())
 

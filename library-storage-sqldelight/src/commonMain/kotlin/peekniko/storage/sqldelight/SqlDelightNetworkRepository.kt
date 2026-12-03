@@ -30,6 +30,12 @@ import kotlin.time.Instant
 
 internal expect fun Peekniko.Configuration.sqlDelightStorage(name: String = "peekniko.db")
 
+/**
+ * Bodies larger than this are not stored. Android reads each row through a 2 MB `CursorWindow` and fails on bigger
+ * rows; a row holds both bodies, so each gets about half.
+ */
+internal const val MAX_STORED_BODY_SIZE = 1_000_000
+
 internal class SqlDelightNetworkRepository(
     driver: SqlDriver,
     private val databaseDispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
@@ -134,8 +140,8 @@ internal class SqlDelightNetworkRepository(
                 endpoint = request.endpoint,
                 query_params = request.queryParams,
                 method = request.method.toDatabaseValue(),
-                request_body = request.body,
-                response_body = receivedResponse?.body,
+                request_body = request.body.withinStorageLimit(),
+                response_body = receivedResponse?.body.withinStorageLimit(),
                 response_code = receivedResponse?.code?.toLong(),
                 exception_message = errorResponse?.exceptionMessage,
                 request_timestamp = request.timestamp.toEpochMilliseconds(),
@@ -154,8 +160,8 @@ internal class SqlDelightNetworkRepository(
                 endpoint = request.endpoint,
                 query_params = request.queryParams,
                 method = request.method.toDatabaseValue(),
-                request_body = request.body,
-                response_body = receivedResponse?.body,
+                request_body = request.body.withinStorageLimit(),
+                response_body = receivedResponse?.body.withinStorageLimit(),
                 response_code = receivedResponse?.code?.toLong(),
                 exception_message = errorResponse?.exceptionMessage,
                 request_timestamp = request.timestamp.toEpochMilliseconds(),
@@ -245,6 +251,8 @@ internal class SqlDelightNetworkRepository(
         )
     }
 }
+
+private fun ByteArray?.withinStorageLimit(): ByteArray? = this?.takeIf { it.size <= MAX_STORED_BODY_SIZE }
 
 private fun NetworkCall.snapshot(): NetworkCall = copy(
     request = request.copy(

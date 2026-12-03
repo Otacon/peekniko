@@ -17,3 +17,7 @@ internal fun String.toColor(): Color {
     val blue = hex.substring(offset + 4, offset + 6).toInt(16)
     return Color(red, green, blue, alpha)
 }
+
+/** The color packed as an ARGB int, one byte per channel, alpha highest. */
+internal val Color.argb: Int
+    get() = (alpha shl 24) or (red shl 16) or (green shl 8) or blue

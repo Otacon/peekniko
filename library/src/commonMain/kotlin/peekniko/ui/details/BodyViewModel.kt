@@ -19,12 +19,16 @@ internal class BodyViewModel(
     private val bodyRenderer: BodyRenderer,
     transactionId: String,
     private val isRequest: Boolean,
+    private val bodyFileWriter: BodyFileWriter? = null,
     backgroundDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel(backgroundDispatcher) {
 
     private val theme = MutableStateFlow(themeProvider.theme)
     private val isPrettyPrintEnabled = MutableStateFlow(true)
     private val transaction = repository.observeById(transactionId)
+
+    /** Starts the name of every file [bodyFileWriter] writes for this body. */
+    private val fileNamePrefix = "$transactionId-${if (isRequest) "request" else "response"}-"
 
     val state: StateFlow<State> = combine(
         transaction,
@@ -44,6 +48,10 @@ internal class BodyViewModel(
 
     fun onPrettyPrintClick(enabled: Boolean) {
         isPrettyPrintEnabled.value = enabled
+    }
+
+    override fun onCleared() {
+        bodyFileWriter?.delete(fileNamePrefix)
     }
 
     private fun NetworkCall?.toState(theme: BodyRendererTheme, prettyPrintEnabled: Boolean): State {
@@ -84,7 +92,7 @@ internal class BodyViewModel(
         return when {
             supportedContentType == null -> State(
                 isLoading = false,
-                body = Body.Text(spannedText { append(bodyText) }),
+                body = spannedText { append(bodyText) }.toBody("plain"),
                 prettyPrintState = PrettyPrintState.Unavailable,
             )
 
@@ -94,14 +102,14 @@ internal class BodyViewModel(
                     ?: spannedText { append(formatted) }
                 State(
                     isLoading = false,
-                    body = Body.Text(highlighted),
+                    body = highlighted.toBody("pretty-$theme"),
                     prettyPrintState = PrettyPrintState.Enabled,
                 )
             }
 
             else -> State(
                 isLoading = false,
-                body = Body.Text(spannedText { append(bodyText) }),
+                body = spannedText { append(bodyText) }.toBody("plain"),
                 prettyPrintState = PrettyPrintState.Disabled,
             )
         }
@@ -109,9 +117,19 @@ internal class BodyViewModel(
 
     private fun errorState(error: NetworkResponse.Error): State = State(
         isLoading = false,
-        body = Body.Text(spannedText { append("${error.exceptionMessage}\n${error.stackTrace}") }),
+        body = spannedText { append("${error.exceptionMessage}\n${error.stackTrace}") }.toBody("error"),
         prettyPrintState = PrettyPrintState.Unavailable,
     )
+
+    /**
+     * This text as a [Body]: written to a file when there is a [bodyFileWriter], otherwise kept in memory.
+     * [variant] tells apart the texts this body can be displayed as, so each gets its own file. `null` if the file
+     * cannot be written.
+     */
+    private fun SpannedText.toBody(variant: String): Body? {
+        val writer = bodyFileWriter ?: return Body.Text(this)
+        return runCatching { Body.File(writer.write(fileNamePrefix + variant, this)) }.getOrNull()
+    }
 
     internal data class State(
         val isLoading: Boolean = true,
@@ -121,6 +139,9 @@ internal class BodyViewModel(
 
     internal sealed interface Body {
         data class Text(val text: SpannedText) : Body
+
+        /** A text body saved by a [BodyFileWriter]. */
+        data class File(val file: PagedBodyFile) : Body
 
         // Don't make this a data class: data classes compare array properties by reference, not content.
         class Image(val bytes: ByteArray) : Body
