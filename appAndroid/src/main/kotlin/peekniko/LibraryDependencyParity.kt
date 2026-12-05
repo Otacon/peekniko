@@ -14,8 +14,8 @@ internal object LibraryDependencyParity {
 
     fun configure() {
         Peekniko.configure {
-            inMemoryStorage(maxApiCalls = 100)
             sqlDelightStorage(name = "peekniko.db")
+            fileSystemStorage(directoryName = "peekniko")
         }
 
         HttpClient {

@@ -3,11 +3,9 @@ package peekniko
 import peekniko.contract.RequestRecorder
 import peekniko.contract.clientRequestCases
 import peekniko.contract.verifyClientRequestContract
-import peekniko.NetworkHeader
 import peekniko.ktor.createPeeknikoKtorPlugin
 import dev.mokkery.answering.calls
 import dev.mokkery.every
-import dev.mokkery.everySuspend
 import dev.mokkery.matcher.any
 import dev.mokkery.mock
 import io.kotest.core.spec.style.FunSpec
@@ -45,7 +43,6 @@ internal class PeeknikoKtorPluginTest : FunSpec({
             recordedResponse = response
             CompletableDeferred(true)
         }
-        everySuspend { repository.getById(any()) } calls { (id: String) -> NetworkCall(id, recordedRequest) }
         every { repository.observeCallUpdates(any()) } calls { (_: Int) -> MutableStateFlow(emptyList()) }
     }
 
