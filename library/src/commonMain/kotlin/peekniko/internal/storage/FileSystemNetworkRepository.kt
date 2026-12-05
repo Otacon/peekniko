@@ -20,12 +20,18 @@ import peekniko.NetworkResponse
 
 internal expect fun storageDispatcher(): CoroutineDispatcher
 
-internal const val MAX_CALLS: Int = 100
+// Calls kept in memory, where nothing else bounds them. Files on disk aren't limited.
+internal const val MAX_IN_MEMORY_CALLS: Int = 100
 
 internal class FileSystemNetworkRepository(
     private val files: NetworkCallFiles,
     private val dispatcher: CoroutineDispatcher = storageDispatcher(),
+    private val maxCalls: Int? = null,
 ) : NetworkRepository {
+    init {
+        require(maxCalls == null || maxCalls > 0) { "maxCalls must be positive" }
+    }
+
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
 
     private val calls = MutableStateFlow<List<StoredCall>?>(null)
@@ -129,9 +135,10 @@ internal class FileSystemNetworkRepository(
         dropOldest(files.readAll().sortedByDescending { it.call.request.timestamp }).also(::publish)
 
     private fun dropOldest(calls: List<StoredCall>): List<StoredCall> {
-        if (calls.size <= MAX_CALLS) return calls
-        for (dropped in calls.subList(MAX_CALLS, calls.size)) files.delete(dropped.call.id)
-        return calls.take(MAX_CALLS)
+        val max = maxCalls ?: return calls
+        if (calls.size <= max) return calls
+        for (dropped in calls.subList(max, calls.size)) files.delete(dropped.call.id)
+        return calls.take(max)
     }
 
     private fun publish(calls: List<StoredCall>) {

@@ -347,79 +347,114 @@ internal class FileSystemNetworkRepositoryTest : FunSpec({
             for (timestamp in timestamps) repository.insert("$timestamp", sampleRequest(timestamp = timestamp)).await()
         }
 
-        test("keeps up to $MAX_CALLS calls") {
-            insertCalls(1L..MAX_CALLS)
-
-            repository.getAll().size shouldBe MAX_CALLS
-        }
-
-        test("keeps only the newest $MAX_CALLS calls") {
-            insertCalls(1L..MAX_CALLS + 5)
-
-            repository.getAll().map(NetworkCall::id) shouldContainExactly (MAX_CALLS + 5L downTo 6L).map(Long::toString)
-        }
-
-        test("evicts the call with the oldest request, not the first inserted") {
-            insertCalls((2L..MAX_CALLS + 1) + 1L + (MAX_CALLS + 2L))
-
-            repository.getById("1") shouldBe null
-            repository.getById("2") shouldBe null
-            repository.getById("3")!!.id shouldBe "3"
-        }
-
-        test("drops a new call older than every kept call, and rejects its response") {
-            insertCalls(2L..MAX_CALLS + 1)
-
-            repository.insert("1", sampleRequest(timestamp = 1)).await()
-
-            repository.getById("1") shouldBe null
-            repository.insert("1", sampleResponse()).await() shouldBe false
-        }
-
-        test("updating a kept call doesn't evict anything") {
-            insertCalls(1L..MAX_CALLS)
-
-            repository.insert("1", sampleResponse(code = 204)).await() shouldBe true
-
-            repository.getAll().size shouldBe MAX_CALLS
-            (repository.getById("1")!!.response as NetworkResponse.Response).code shouldBe 204
-        }
-
-        test("deletes the files of evicted calls") {
-            repository.insert("1", sampleRequest(timestamp = 1, body = byteArrayOf(1))).await()
-            repository.insert("1", sampleResponse(body = byteArrayOf(2))).await()
-            insertCalls(2L..MAX_CALLS + 1)
-
-            NetworkCallFiles(store).readAll().map { it.call.id } shouldContainExactlyInAnyOrder
-                (2L..MAX_CALLS + 1).map(Long::toString)
-            store.list("calls").size shouldBe MAX_CALLS
-        }
-
-        test("observers see the evicted call go") {
-            insertCalls(1L..MAX_CALLS)
-
-            repository.observeCallSummaries().test {
-                awaitItem().last().id shouldBe "1"
-                repository.insert("${MAX_CALLS + 1}", sampleRequest(timestamp = MAX_CALLS + 1L)).await()
-                val summaries = awaitItem()
-                summaries.size shouldBe MAX_CALLS
-                summaries.first().id shouldBe "${MAX_CALLS + 1}"
-                summaries.last().id shouldBe "2"
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
-
-        test("a repository loading more than $MAX_CALLS stored calls keeps the newest, and deletes the rest") {
+        fun storeCalls(timestamps: Iterable<Long>) {
             val files = NetworkCallFiles(store)
-            for (timestamp in 1L..MAX_CALLS + 3) {
+            for (timestamp in timestamps) {
                 files.writeRequest(
                     StoredCall(NetworkCall("$timestamp", sampleRequest(timestamp = timestamp)), null, null),
                     body = null,
                 )
             }
+        }
 
-            repository.getAll().map(NetworkCall::id) shouldContainExactly (MAX_CALLS + 3L downTo 4L).map(Long::toString)
-            files.readAll().size shouldBe MAX_CALLS
+        test("rejects a non-positive call limit") {
+            shouldThrow<IllegalArgumentException> { FileSystemNetworkRepository(NetworkCallFiles(store), maxCalls = 0) }
+        }
+
+        context("without a call limit, as on disk") {
+            test("keeps every call") {
+                insertCalls(1L..MAX_IN_MEMORY_CALLS + 50)
+
+                repository.getAll().size shouldBe MAX_IN_MEMORY_CALLS + 50
+                store.list("calls").size shouldBe MAX_IN_MEMORY_CALLS + 50
+            }
+
+            test("loads every stored call") {
+                storeCalls(1L..MAX_IN_MEMORY_CALLS + 50)
+
+                repository.getAll().size shouldBe MAX_IN_MEMORY_CALLS + 50
+            }
+        }
+
+        context("with the in-memory call limit") {
+            beforeTest {
+                repository = FileSystemNetworkRepository(
+                    NetworkCallFiles(store),
+                    dispatcher = UnconfinedTestDispatcher(),
+                    maxCalls = MAX_IN_MEMORY_CALLS,
+                )
+            }
+
+            test("keeps up to $MAX_IN_MEMORY_CALLS calls") {
+                insertCalls(1L..MAX_IN_MEMORY_CALLS)
+
+                repository.getAll().size shouldBe MAX_IN_MEMORY_CALLS
+            }
+
+            test("keeps only the newest $MAX_IN_MEMORY_CALLS calls") {
+                insertCalls(1L..MAX_IN_MEMORY_CALLS + 5)
+
+                repository.getAll().map(NetworkCall::id) shouldContainExactly
+                    (MAX_IN_MEMORY_CALLS + 5L downTo 6L).map(Long::toString)
+            }
+
+            test("evicts the call with the oldest request, not the first inserted") {
+                insertCalls((2L..MAX_IN_MEMORY_CALLS + 1) + 1L + (MAX_IN_MEMORY_CALLS + 2L))
+
+                repository.getById("1") shouldBe null
+                repository.getById("2") shouldBe null
+                repository.getById("3")!!.id shouldBe "3"
+            }
+
+            test("drops a new call older than every kept call, and rejects its response") {
+                insertCalls(2L..MAX_IN_MEMORY_CALLS + 1)
+
+                repository.insert("1", sampleRequest(timestamp = 1)).await()
+
+                repository.getById("1") shouldBe null
+                repository.insert("1", sampleResponse()).await() shouldBe false
+            }
+
+            test("updating a kept call doesn't evict anything") {
+                insertCalls(1L..MAX_IN_MEMORY_CALLS)
+
+                repository.insert("1", sampleResponse(code = 204)).await() shouldBe true
+
+                repository.getAll().size shouldBe MAX_IN_MEMORY_CALLS
+                (repository.getById("1")!!.response as NetworkResponse.Response).code shouldBe 204
+            }
+
+            test("deletes the files of evicted calls") {
+                repository.insert("1", sampleRequest(timestamp = 1, body = byteArrayOf(1))).await()
+                repository.insert("1", sampleResponse(body = byteArrayOf(2))).await()
+                insertCalls(2L..MAX_IN_MEMORY_CALLS + 1)
+
+                NetworkCallFiles(store).readAll().map { it.call.id } shouldContainExactlyInAnyOrder
+                    (2L..MAX_IN_MEMORY_CALLS + 1).map(Long::toString)
+                store.list("calls").size shouldBe MAX_IN_MEMORY_CALLS
+            }
+
+            test("observers see the evicted call go") {
+                insertCalls(1L..MAX_IN_MEMORY_CALLS)
+
+                repository.observeCallSummaries().test {
+                    awaitItem().last().id shouldBe "1"
+                    repository.insert("${MAX_IN_MEMORY_CALLS + 1}", sampleRequest(timestamp = MAX_IN_MEMORY_CALLS + 1L)).await()
+                    val summaries = awaitItem()
+                    summaries.size shouldBe MAX_IN_MEMORY_CALLS
+                    summaries.first().id shouldBe "${MAX_IN_MEMORY_CALLS + 1}"
+                    summaries.last().id shouldBe "2"
+                    cancelAndIgnoreRemainingEvents()
+                }
+            }
+
+            test("loading more than $MAX_IN_MEMORY_CALLS stored calls keeps the newest, and deletes the rest") {
+                storeCalls(1L..MAX_IN_MEMORY_CALLS + 3)
+
+                repository.getAll().map(NetworkCall::id) shouldContainExactly
+                    (MAX_IN_MEMORY_CALLS + 3L downTo 4L).map(Long::toString)
+                NetworkCallFiles(store).readAll().size shouldBe MAX_IN_MEMORY_CALLS
+            }
         }
     }
 

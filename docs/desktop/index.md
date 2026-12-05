@@ -14,7 +14,7 @@ Peekniko.configure {
 }
 ```
 
-By default, Peekniko keeps the latest 100 captures on disk, so they survive app launches. You can also use
+By default, Peekniko keeps captures on disk, so they survive app launches. You can also use
 [SQLDelight storage](sqldelight.md).
 
 ## Connect your HTTP client
