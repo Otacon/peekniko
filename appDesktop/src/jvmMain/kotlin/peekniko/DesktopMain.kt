@@ -3,13 +3,13 @@ package peekniko
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.res.painterResource
-import peekniko.storage.sqldelight.sqlDelightStorage
+import peekniko.storage.filesystem.fileSystemStorage
 import java.awt.Taskbar
 import javax.imageio.ImageIO
 
 fun main() {
     Peekniko.configure {
-        sqlDelightStorage()
+        fileSystemStorage()
     }
     AppModule.initialize()
     val sampleViewModel = SampleViewModel()

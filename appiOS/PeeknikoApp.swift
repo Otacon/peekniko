@@ -9,7 +9,7 @@ struct PeeknikoApp: App {
 
     init() {
         Peekniko.shared.configure { configuration in
-            configuration.sqlDelightStorage(name: "peekniko.db")
+            configuration.fileSystemStorage(directoryName: "peekniko")
         }
         precondition(Peekniko.shared.registerUrlProtocol(), "Failed to register Peekniko URLProtocol")
         _viewModel = State(initialValue: SampleViewModel())
