@@ -29,7 +29,7 @@ internal fun createPeeknikoKtorPlugin(repository: NetworkRepository): ClientPlug
         on(Send) { request ->
             val id = Random.nextLong().toString()
             request.networkCallId = id
-            repository.insert(id, request.toNetworkRequest()).await()
+            repository.insert(id, request.toNetworkRequest())
             try {
                 proceed(request)
             } catch (exception: Exception) {
@@ -41,7 +41,7 @@ internal fun createPeeknikoKtorPlugin(repository: NetworkRepository): ClientPlug
                         stackTrace = exception.stackTraceToString(),
                         timestamp = Clock.System.now(),
                     ),
-                ).await()
+                )
                 throw exception
             }
         }
@@ -49,10 +49,9 @@ internal fun createPeeknikoKtorPlugin(repository: NetworkRepository): ClientPlug
         on(SendingRequest) { request, content ->
             val id = request.networkCallId
             if (id != null) {
-                val preparedHeaders = request.headers.build().toNetworkHeaders() + content.toNetworkHeaders()
-                val current = repository.getById(id) ?: return@on
-                val preparedBody = content.toBodyBytes() ?: current.request.body
-                repository.insert(id, current.request.copy(headers = preparedHeaders, body = preparedBody)).await()
+                val prepared = request.toNetworkRequest()
+                val preparedHeaders = prepared.headers + content.toNetworkHeaders()
+                repository.insert(id, prepared.copy(headers = preparedHeaders, body = content.toBodyBytes() ?: prepared.body))
             }
         }
 
@@ -70,7 +69,7 @@ internal fun createPeeknikoKtorPlugin(repository: NetworkRepository): ClientPlug
                     tlsVersion = null,
                     cipherSuite = null,
                 ),
-            ).await()
+            )
         }
     }
 
