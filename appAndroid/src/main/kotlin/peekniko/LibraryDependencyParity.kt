@@ -3,7 +3,6 @@ package peekniko
 import android.app.Application
 import peekniko.ktor.plugin
 import peekniko.okhttp.interceptor
-import peekniko.storage.filesystem.fileSystemStorage
 import peekniko.storage.sqldelight.sqlDelightStorage
 import io.ktor.client.HttpClient
 import okhttp3.OkHttpClient
@@ -15,7 +14,6 @@ internal object LibraryDependencyParity {
 
     fun configure() {
         Peekniko.configure {
-            inMemoryStorage(maxApiCalls = 100)
             sqlDelightStorage(name = "peekniko.db")
             fileSystemStorage(directoryName = "peekniko")
         }

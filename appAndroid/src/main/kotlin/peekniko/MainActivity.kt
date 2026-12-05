@@ -15,7 +15,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
-import peekniko.storage.filesystem.fileSystemStorage
 
 class MainActivity : AppCompatActivity() {
     private val holder: SampleViewModelHolder by viewModels()

@@ -15,6 +15,8 @@ import peekniko.ui.details.BodyViewModel
 import peekniko.ui.details.NetworkCallDetailViewModel
 import peekniko.ui.details.SummaryViewModel
 
+internal expect fun defaultStorage(): NetworkRepository
+
 public object Peekniko {
     private val initializationLock = SynchronizedObject()
     private lateinit var repository: NetworkRepository
@@ -38,12 +40,14 @@ public object Peekniko {
     }
 
     public class Configuration internal constructor() {
-        public var storage: NetworkRepository = NetworkRepositoryInMemory()
+        private var configuredStorage: NetworkRepository? = null
 
-        public fun inMemoryStorage(maxApiCalls: Int = 100) {
-            require(maxApiCalls > 0) { "maxApiCalls must be positive" }
-            storage = NetworkRepositoryInMemory(maxApiCalls)
-        }
+        // Made only when nothing else was configured, so another storage never creates the default's files.
+        public var storage: NetworkRepository
+            get() = configuredStorage ?: defaultStorage().also { configuredStorage = it }
+            set(value) {
+                configuredStorage = value
+            }
     }
 
     internal val bodyRenderer: BodyRenderer by lazy {

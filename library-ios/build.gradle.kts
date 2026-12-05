@@ -18,7 +18,6 @@ kotlin {
             linkerOpts("-x")
             freeCompilerArgs += "-Xadd-light-debug=disable"
             export(project(":library"))
-            export(project(":library-storage-filesystem"))
             export(project(":library-storage-sqldelight"))
             binaryOption("smallBinary", "true")
             xcf.add(this)
@@ -28,7 +27,6 @@ kotlin {
     sourceSets {
         iosMain.dependencies {
             api(project(":library"))
-            api(project(":library-storage-filesystem"))
             api(project(":library-storage-sqldelight"))
         }
     }

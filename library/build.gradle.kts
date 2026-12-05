@@ -85,6 +85,7 @@ kotlin {
                 implementation(libs.antlr.kotlin.runtime)
                 implementation(libs.kotlinx.atomicfu)
                 implementation(libs.kotlinx.coroutines.core)
+                implementation(libs.kotlinx.io.core)
             }
         }
         commonTest.dependencies {
@@ -134,6 +135,25 @@ kotlin {
                 implementation(libs.compose.ui)
             }
         }
+
+        // Storage on disk: every target but the web ones, which keep their calls in memory.
+        val fileSystemMain = create("fileSystemMain") {
+            dependsOn(commonMain.get())
+        }
+        // Code that Android and the JVM share: both run on java.io.
+        val androidJvmMain = create("androidJvmMain") {
+            dependsOn(fileSystemMain)
+        }
+        androidMain { dependsOn(androidJvmMain) }
+        jvmMain { dependsOn(androidJvmMain) }
+        iosMain { dependsOn(fileSystemMain) }
+
+        val fileSystemTest = create("fileSystemTest") {
+            dependsOn(commonTest.get())
+        }
+        getByName("androidHostTest").dependsOn(fileSystemTest)
+        jvmTest { dependsOn(fileSystemTest) }
+        iosTest { dependsOn(fileSystemTest) }
     }
 }
 

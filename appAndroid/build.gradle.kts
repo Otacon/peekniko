@@ -7,7 +7,6 @@ dependencies {
 
     debugImplementation(project(":library-client-ktor"))
     debugImplementation(project(":library-client-okhttp"))
-    debugImplementation(project(":library-storage-filesystem"))
     debugImplementation(project(":library-storage-sqldelight"))
 
     releaseImplementation(project(":library-client-noop"))

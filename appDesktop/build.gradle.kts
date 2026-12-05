@@ -18,7 +18,6 @@ kotlin {
         implementation(project(":library-client-ktor"))
         implementation(project(":library-client-okhttp"))
         implementation(project(":library-storage-sqldelight"))
-        implementation(project(":library-storage-filesystem"))
         implementation(compose.desktop.currentOs)
     }
 }

@@ -14,7 +14,8 @@ Peekniko.configure {
 }
 ```
 
-By default, Peekniko keeps captures in memory. To keep them between app launches, add [SQLDelight storage](android/sqldelight.md).
+By default, Peekniko keeps the latest 100 captures on disk, so they survive app launches. You can also use
+[SQLDelight storage](android/sqldelight.md).
 
 ## Connect your HTTP client
 
