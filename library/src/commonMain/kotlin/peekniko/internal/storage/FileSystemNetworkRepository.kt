@@ -20,7 +20,6 @@ import peekniko.NetworkResponse
 
 internal expect fun storageDispatcher(): CoroutineDispatcher
 
-// Calls kept in memory, where nothing else bounds them. Files on disk aren't limited.
 internal const val MAX_IN_MEMORY_CALLS: Int = 100
 
 internal class FileSystemNetworkRepository(
@@ -77,7 +76,11 @@ internal class FileSystemNetworkRepository(
     override fun insert(id: String, response: NetworkResponse): Deferred<Boolean> {
         val body = (response as? NetworkResponse.Response)?.body?.copyOf()
         val metadata = when (response) {
-            is NetworkResponse.Response -> response.copy(body = null, headers = response.headers.toList())
+            is NetworkResponse.Response -> response.copy(
+                body = null,
+                headers = response.headers.toList()
+            )
+
             is NetworkResponse.Error -> response
         }
         return scope.async {
@@ -112,18 +115,24 @@ internal class FileSystemNetworkRepository(
     }
 
     override suspend fun clear() = withContext(dispatcher) {
-        files.withLock {
-            files.deleteAll()
-            calls.value = emptyList()
+        try {
+            files.withLock {
+                files.deleteAll()
+                calls.value = emptyList()
+            }
+        } catch (e: Exception) {
+            calls.value = null
+            throw e
         }
     }
 
-    private fun observeCalls(select: (List<StoredCall>) -> List<StoredCall>): Flow<List<NetworkCall>> = calls
-        .map { select(loadedCalls()) }
-        .distinctUntilChanged()
-        .map { selected -> selected.map(files::readBodies) }
-        .flowOn(dispatcher)
-        .conflate()
+    private fun observeCalls(select: (List<StoredCall>) -> List<StoredCall>): Flow<List<NetworkCall>> =
+        calls
+            .map { select(loadedCalls()) }
+            .distinctUntilChanged()
+            .map { selected -> selected.map(files::readBodies) }
+            .flowOn(dispatcher)
+            .conflate()
 
     private fun loadedCalls(): List<StoredCall> = calls.value ?: locked { it }
 
@@ -135,10 +144,15 @@ internal class FileSystemNetworkRepository(
         dropOldest(files.readAll().sortedByDescending { it.call.request.timestamp }).also(::publish)
 
     private fun dropOldest(calls: List<StoredCall>): List<StoredCall> {
-        val max = maxCalls ?: return calls
-        if (calls.size <= max) return calls
-        for (dropped in calls.subList(max, calls.size)) files.delete(dropped.call.id)
-        return calls.take(max)
+        if (maxCalls == null || calls.size <= maxCalls) {
+            return calls
+        }
+
+        calls
+            .subList(maxCalls, calls.size)
+            .forEach { files.delete(it.call.id) }
+
+        return calls.take(maxCalls)
     }
 
     private fun publish(calls: List<StoredCall>) {
@@ -151,15 +165,19 @@ private fun List<StoredCall>.find(id: String): StoredCall? = firstOrNull { it.ca
 private fun List<StoredCall>.upsert(call: StoredCall): List<StoredCall> {
     val result = ArrayList<StoredCall>(size + 1)
     var inserted = false
-    for (existing in this) {
-        if (existing.call.id == call.call.id) continue
+    forEach { existing ->
+        if (existing.call.id == call.call.id) {
+            return@forEach
+        }
         if (!inserted && call.call.request.timestamp >= existing.call.request.timestamp) {
             result.add(call)
             inserted = true
         }
         result.add(existing)
     }
-    if (!inserted) result.add(call)
+    if (!inserted) {
+        result.add(call)
+    }
     return result
 }
 

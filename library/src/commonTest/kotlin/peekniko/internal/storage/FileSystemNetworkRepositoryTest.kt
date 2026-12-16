@@ -714,6 +714,40 @@ internal class FileSystemNetworkRepositoryTest : FunSpec({
                 cancelAndIgnoreRemainingEvents()
             }
         }
+
+        test("a clear that fails partway keeps the calls still on disk, and a later clear removes them") {
+            val failing = FailingDeleteFileStore(store)
+            val repository = failing.repository()
+            repository.insert("first", sampleRequest(timestamp = 1)).await()
+            repository.insert("second", sampleRequest(timestamp = 2)).await()
+            repository.insert("third", sampleRequest(timestamp = 3)).await()
+
+            failing.succeedingDeletes = 1
+            shouldThrow<IOException> { repository.clear() }
+
+            val left = repository.getAll()
+            left.size shouldBe 2
+            left shouldBe store.repository().getAll()
+
+            repository.clear()
+            repository.getAll().shouldBeEmpty()
+        }
+
+        test("observers see the calls left by a clear that fails partway") {
+            val failing = FailingDeleteFileStore(store)
+            val repository = failing.repository()
+            repository.insert("first", sampleRequest(timestamp = 1)).await()
+            repository.insert("second", sampleRequest(timestamp = 2)).await()
+            repository.observeCallSummaries().test {
+                awaitItem().size shouldBe 2
+
+                failing.succeedingDeletes = 1
+                shouldThrow<IOException> { repository.clear() }
+
+                awaitItem().size shouldBe 1
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
     }
 
     context("reload") {
@@ -903,6 +937,20 @@ private class FailingWritesFileStore(private val delegate: FileStore) : FileStor
     override fun write(path: String, bytes: ByteArray) {
         if (failing) throw IOException("No space left on device")
         delegate.write(path, bytes)
+    }
+}
+
+private class FailingDeleteFileStore(private val delegate: FileStore) : FileStore by delegate {
+    // Once set, lets this many deletes through and fails the next one only, as a clear interrupted partway would.
+    var succeedingDeletes: Int? = null
+
+    override fun delete(path: String) {
+        val left = succeedingDeletes
+        if (left != null) {
+            succeedingDeletes = if (left == 0) null else left - 1
+            if (left == 0) throw IOException("Permission denied")
+        }
+        delegate.delete(path)
     }
 }
 
