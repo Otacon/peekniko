@@ -46,7 +46,7 @@ Configure Peekniko once when your app starts, before creating your HTTP client:
 import Peekniko
 
 Peekniko.shared.configure { configuration in
-    configuration.inMemoryStorage(maxApiCalls: 100)
+    configuration.fileSystemStorage()
 }
 ```
 
@@ -60,7 +60,8 @@ Peekniko.configure {
 }
 ```
 
-To keep captures between app launches, use [SQLDelight storage](sqldelight.md).
+By default, Peekniko keeps calls on disk, so they survive app launches. You can also use
+[SQLDelight storage](sqldelight.md).
 
 ## Connect your HTTP client
 

@@ -6,7 +6,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.js.Js
 
 fun AppModule.initialize() {
-    Peekniko.configure { inMemoryStorage() }
+    Peekniko.configure { }
     mockServer = null
     okhttp = null
     urlSession = null

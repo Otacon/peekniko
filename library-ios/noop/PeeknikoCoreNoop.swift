@@ -12,7 +12,7 @@ public final class Peekniko {
     public final class Configuration {
         private init() {}
 
-        public func inMemoryStorage(maxApiCalls: Int32) {}
+        public func fileSystemStorage(directoryName: String) {}
 
         public func sqlDelightStorage(name: String) {}
     }

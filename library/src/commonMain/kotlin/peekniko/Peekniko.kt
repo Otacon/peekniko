@@ -38,12 +38,13 @@ public object Peekniko {
     }
 
     public class Configuration internal constructor() {
-        public var storage: NetworkRepository = NetworkRepositoryInMemory()
+        private var configuredStorage: NetworkRepository? = null
 
-        public fun inMemoryStorage(maxApiCalls: Int = 100) {
-            require(maxApiCalls > 0) { "maxApiCalls must be positive" }
-            storage = NetworkRepositoryInMemory(maxApiCalls)
-        }
+        public var storage: NetworkRepository
+            get() = configuredStorage ?: defaultStorage().also { configuredStorage = it }
+            set(value) {
+                configuredStorage = value
+            }
     }
 
     internal val bodyRenderer: BodyRenderer by lazy {

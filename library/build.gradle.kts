@@ -31,6 +31,7 @@ composeCompiler {
 
 val generateKotlinGrammarSource =
     tasks.register<AntlrKotlinTask>("generateKotlinGrammarSource") {
+        description = "Generate Antlr Lexers for syntax highlighting and pretty prenting"
         dependsOn("cleanGenerateKotlinGrammarSource")
         source = fileTree(layout.projectDirectory.dir("antlr")) { include("**/*.g4") }
         packageName = "peekniko.internal.json.generated"
@@ -85,18 +86,8 @@ kotlin {
                 implementation(libs.antlr.kotlin.runtime)
                 implementation(libs.kotlinx.atomicfu)
                 implementation(libs.kotlinx.coroutines.core)
+                implementation(libs.kotlinx.io.core)
             }
-        }
-        commonTest.dependencies {
-            implementation(libs.kotlin.test)
-            implementation(libs.kotlinx.coroutines.test)
-            implementation(libs.turbine)
-        }
-        androidMain.dependencies {
-            implementation(libs.androidx.appcompat)
-            implementation(libs.androidx.recyclerview)
-            implementation(libs.androidx.startup)
-            implementation(libs.kotlinx.coroutines.android)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -121,19 +112,28 @@ kotlin {
                 api(libs.compose.ui)
             }
         }
-        iosMain { dependsOn(composeMain) }
+        val androidJvmMain = create("androidJvmMain") {
+            dependsOn(commonMain.get())
+        }
+
+        androidMain {
+            dependsOn(androidJvmMain)
+            dependencies {
+                implementation(libs.androidx.appcompat)
+                implementation(libs.androidx.recyclerview)
+                implementation(libs.androidx.startup)
+                implementation(libs.kotlinx.coroutines.android)
+            }
+        }
         jvmMain {
             dependsOn(composeMain)
+            dependsOn(androidJvmMain)
             dependencies {
                 implementation(libs.kotlinx.coroutines.swing)
             }
         }
-        webMain {
-            dependsOn(composeMain)
-            dependencies {
-                implementation(libs.compose.ui)
-            }
-        }
+        iosMain { dependsOn(composeMain) }
+        webMain { dependsOn(composeMain) }
     }
 }
 
