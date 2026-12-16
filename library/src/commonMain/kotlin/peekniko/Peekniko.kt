@@ -42,7 +42,6 @@ public object Peekniko {
     public class Configuration internal constructor() {
         private var configuredStorage: NetworkRepository? = null
 
-        // Made only when nothing else was configured, so another storage never creates the default's files.
         public var storage: NetworkRepository
             get() = configuredStorage ?: defaultStorage().also { configuredStorage = it }
             set(value) {

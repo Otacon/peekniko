@@ -44,7 +44,10 @@ internal class NetworkCallFiles(
 
             is NetworkResponse.Error, null -> response
         }
-        return stored.call.copy(request = stored.call.request.copy(body = requestBody), response = response)
+        return stored.call.copy(
+            request = stored.call.request.copy(body = requestBody),
+            response = response
+        )
     }
 
     fun delete(id: String) {
@@ -61,7 +64,8 @@ internal class NetworkCallFiles(
     private fun read(name: String): StoredCall? {
         val folder = "$CALLS_FOLDER/$name"
         val stored = try {
-            name.toIdOrNull()?.let { id -> PropertiesReader(fileStore.read("$folder/$METADATA_FILE")).decode(id) }
+            name.toIdOrNull()
+                ?.let { id -> PropertiesReader(fileStore.read("$folder/$METADATA_FILE")).decode(id) }
         } catch (_: FileNotFoundException) {
             null
         } catch (_: IllegalArgumentException) {
@@ -108,39 +112,37 @@ internal class NetworkCallFiles(
         return id.takeIf { it.isNotEmpty() && it.toFolderName() == this }
     }
 
-    private fun StoredCall.encode(): ByteArray {
-        val properties = PropertiesWriter()
-        properties.appendInt(VERSION, METADATA_VERSION)
+    private fun StoredCall.encode(): ByteArray = PropertiesWriter().apply {
         val request = call.request
-        properties.appendString(REQUEST_SCHEME, request.scheme)
-        properties.appendString(REQUEST_HOST, request.host)
-        properties.appendInt(REQUEST_PORT, request.port)
-        properties.appendString(REQUEST_ENDPOINT, request.endpoint)
-        properties.appendString(REQUEST_QUERY_PARAMS, request.queryParams)
-        properties.appendString(REQUEST_METHOD, request.method.name)
-        properties.appendString(REQUEST_TIMESTAMP, request.timestamp.toString())
-        properties.appendLong(REQUEST_BODY_SIZE, requestBodySize)
-        properties.appendHeaders(REQUEST_HEADER, request.headers)
+        appendInt(VERSION, METADATA_VERSION)
+        appendString(REQUEST_SCHEME, request.scheme)
+        appendString(REQUEST_HOST, request.host)
+        appendInt(REQUEST_PORT, request.port)
+        appendString(REQUEST_ENDPOINT, request.endpoint)
+        appendString(REQUEST_QUERY_PARAMS, request.queryParams)
+        appendString(REQUEST_METHOD, request.method.name)
+        appendString(REQUEST_TIMESTAMP, request.timestamp.toString())
+        appendLong(REQUEST_BODY_SIZE, requestBodySize)
+        appendHeaders(REQUEST_HEADER, request.headers)
         when (val response = call.response) {
             null -> Unit
             is NetworkResponse.Response -> {
-                properties.appendInt(RESPONSE_CODE, response.code)
-                properties.appendString(RESPONSE_PROTOCOL, response.protocol)
-                properties.appendString(RESPONSE_TLS_VERSION, response.tlsVersion)
-                properties.appendString(RESPONSE_CIPHER_SUITE, response.cipherSuite)
-                properties.appendString(RESPONSE_TIMESTAMP, response.timestamp.toString())
-                properties.appendLong(RESPONSE_BODY_SIZE, responseBodySize)
-                properties.appendHeaders(RESPONSE_HEADER, response.headers)
+                appendInt(RESPONSE_CODE, response.code)
+                appendString(RESPONSE_PROTOCOL, response.protocol)
+                appendString(RESPONSE_TLS_VERSION, response.tlsVersion)
+                appendString(RESPONSE_CIPHER_SUITE, response.cipherSuite)
+                appendString(RESPONSE_TIMESTAMP, response.timestamp.toString())
+                appendLong(RESPONSE_BODY_SIZE, responseBodySize)
+                appendHeaders(RESPONSE_HEADER, response.headers)
             }
 
             is NetworkResponse.Error -> {
-                properties.appendString(ERROR_MESSAGE, response.exceptionMessage)
-                properties.appendString(ERROR_STACK_TRACE, response.stackTrace)
-                properties.appendString(ERROR_TIMESTAMP, response.timestamp.toString())
+                appendString(ERROR_MESSAGE, response.exceptionMessage)
+                appendString(ERROR_STACK_TRACE, response.stackTrace)
+                appendString(ERROR_TIMESTAMP, response.timestamp.toString())
             }
         }
-        return properties.toString().encodeToByteArray()
-    }
+    }.toString().encodeToByteArray()
 
     private fun PropertiesReader.decode(id: String): StoredCall? {
         if (getInt(VERSION) != METADATA_VERSION) return null
@@ -194,14 +196,22 @@ internal class NetworkCallFiles(
         val headers = ArrayList<NetworkHeader>()
         for (index in 0 until size) {
             val key = key(index)
-            if (key.startsWith(prefix)) headers.add(NetworkHeader(key.substring(prefix.length), value(index)))
+            if (key.startsWith(prefix)) {
+                val header = NetworkHeader(
+                    name = key.substring(prefix.length),
+                    value = value(index),
+                )
+                headers.add(header)
+            }
         }
         return headers
     }
 
-    private fun PropertiesReader.required(key: String): String = checkNotNull(getString(key)) { "Missing $key" }
+    private fun PropertiesReader.required(key: String): String =
+        checkNotNull(getString(key)) { "Missing $key" }
 
-    private fun PropertiesReader.requiredInstant(key: String): Instant = Instant.parse(required(key))
+    private fun PropertiesReader.requiredInstant(key: String): Instant =
+        Instant.parse(required(key))
 
     private companion object {
         const val METADATA_VERSION = 1
@@ -234,7 +244,6 @@ internal class NetworkCallFiles(
     }
 }
 
-// TODO I'm not sure about this, review it.
 internal data class StoredCall(
     val call: NetworkCall,
     val requestBodySize: Long?,
