@@ -1596,7 +1596,7 @@
 <div class="language-swift highlight"><pre><span></span><code><span id="__span-2-1"><span class="kd">import</span><span class="w"> </span><span class="nc">Peekniko</span>
 </span><span id="__span-2-2">
 </span><span id="__span-2-3"><span class="n">Peekniko</span><span class="p">.</span><span class="n">shared</span><span class="p">.</span><span class="n">configure</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">configuration</span><span class="w"> </span><span class="k">in</span>
-</span><span id="__span-2-4"><span class="w">    </span><span class="n">configuration</span><span class="p">.</span><span class="n">inMemoryStorage</span><span class="p">(</span><span class="n">maxApiCalls</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">)</span>
+</span><span id="__span-2-4"><span class="w">    </span><span class="n">configuration</span><span class="p">.</span><span class="n">fileSystemStorage</span><span class="p">()</span>
 </span><span id="__span-2-5"><span class="p">}</span>
 </span></code></pre></div>
 <p>From Kotlin:</p>
@@ -1606,7 +1606,8 @@
 </span><span id="__span-3-4"><span class="w">    </span><span class="c1">// Add any storage options here, or leave empty to use the defaults.</span>
 </span><span id="__span-3-5"><span class="p">}</span>
 </span></code></pre></div>
-<p>To keep captures between app launches, use <a href="sqldelight/">SQLDelight storage</a>.</p>
+<p>By default, Peekniko keeps calls on disk, so they survive app launches. You can also use
+<a href="sqldelight/">SQLDelight storage</a>.</p>
 <h2 id="connect-your-http-client">Connect your HTTP client</h2>
 <ul>
 <li><a href="urlsession/">URLSession</a></li>
