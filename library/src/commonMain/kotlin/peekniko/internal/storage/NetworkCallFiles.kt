@@ -139,7 +139,7 @@ internal class NetworkCallFiles(
                 properties.appendString(ERROR_TIMESTAMP, response.timestamp.toString())
             }
         }
-        return properties.toByteArray()
+        return properties.toString().encodeToByteArray()
     }
 
     private fun PropertiesReader.decode(id: String): StoredCall? {

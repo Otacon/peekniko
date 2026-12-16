@@ -4,25 +4,26 @@ internal class PropertiesWriter {
     private val text = StringBuilder()
 
     fun appendString(key: String, value: String?) {
-        if (value == null) return
-        appendKey(key)
-        appendEscaped(value, isKey = false)
-        text.append('\n')
+        value?.let {
+            appendKey(key)
+            appendEscaped(it, isKey = false)
+            text.append('\n')
+        }
     }
 
     fun appendInt(key: String, value: Int?) {
-        if (value != null) appendKey(key).append(value).append('\n')
+        value?.let { appendKey(key).append(it).append('\n') }
     }
 
     fun appendLong(key: String, value: Long?) {
-        if (value != null) appendKey(key).append(value).append('\n')
+        value?.let { appendKey(key).append(it).append('\n') }
     }
 
     fun appendBoolean(key: String, value: Boolean?) {
-        if (value != null) appendKey(key).append(value).append('\n')
+        value?.let { appendKey(key).append(it).append('\n') }
     }
 
-    fun toByteArray(): ByteArray = text.toString().encodeToByteArray()
+    override fun toString(): String = text.toString()
 
     private fun appendKey(key: String): StringBuilder {
         appendEscaped(key, isKey = true)
@@ -30,7 +31,6 @@ internal class PropertiesWriter {
     }
 
     private fun appendEscaped(value: String, isKey: Boolean) {
-        // The reader drops white space around a value, so spaces at either end of one are escaped to keep them.
         var trailingSpaces = value.length
         while (trailingSpaces > 0 && value[trailingSpaces - 1] == ' ') trailingSpaces--
         var index = 0
@@ -46,8 +46,8 @@ internal class PropertiesWriter {
                     if (isKey) text.append('\\')
                     text.append(char)
                 }
+
                 else -> if (char.isSurrogate()) {
-                    // UTF-8 can hold a surrogate only as half of a pair: write a lone one as an escape.
                     if (char.isHighSurrogate() && index + 1 < value.length && value[index + 1].isLowSurrogate()) {
                         text.append(char).append(value[++index])
                     } else {
@@ -109,51 +109,22 @@ internal class PropertiesReader(bytes: ByteArray) {
         requireNotNull(it.toBooleanStrictOrNull()) { "Malformed boolean for $key" }
     }
 
-    private fun String.parse() {
-        var start = 0
-        while (start < length) {
-            var end = start
-            while (end < length && this[end] != '\n' && this[end] != '\r') end++
-            parseLine(start, end)
-            start = if (end + 1 < length && this[end] == '\r' && this[end + 1] == '\n') end + 2 else end + 1
-        }
+    private fun String.parse() = lineSequence().forEach(::parseLine)
+
+    private fun parseLine(line: String) {
+        val content = line.trimStart(' ', '\t', '\u000C')
+        if (content.isEmpty() || content[0] == '#' || content[0] == '!') return
+        val match = requireNotNull(LINE.matchEntire(content)) { "Line continuations are not supported" }
+        val (key, value) = match.destructured
+        keys.add(key.unescape())
+        values.add(value.unescape())
     }
 
-    private fun String.parseLine(lineStart: Int, end: Int) {
-        val start = skipWhitespace(lineStart, end)
-        if (start == end || this[start] == '#' || this[start] == '!') return
-        require(!isEscaped(start, end)) { "Line continuations are not supported" }
-        var keyEnd = start
-        while (keyEnd < end && !isKeyEnd(this[keyEnd])) keyEnd += if (this[keyEnd] == '\\') 2 else 1
-        var valueStart = skipWhitespace(keyEnd, end)
-        if (valueStart < end && (this[valueStart] == '=' || this[valueStart] == ':')) {
-            valueStart = skipWhitespace(valueStart + 1, end)
-        }
-        var valueEnd = end
-        while (valueEnd > valueStart && isWhitespace(this[valueEnd - 1]) && !isEscaped(valueStart, valueEnd - 1)) {
-            valueEnd--
-        }
-        keys.add(unescape(start, keyEnd))
-        values.add(unescape(valueStart, valueEnd))
-    }
-
-    private fun String.skipWhitespace(start: Int, end: Int): Int {
-        var index = start
-        while (index < end && isWhitespace(this[index])) index++
-        return index
-    }
-
-    private fun String.isEscaped(start: Int, index: Int): Boolean {
-        var backslashes = 0
-        while (index - backslashes > start && this[index - backslashes - 1] == '\\') backslashes++
-        return backslashes % 2 == 1
-    }
-
-    private fun String.unescape(start: Int, end: Int): String {
-        var index = start
-        while (index < end && this[index] != '\\') index++
-        if (index == end) return substring(start, end)
-        val result = StringBuilder(end - start).appendRange(this, start, index)
+    private fun String.unescape(): String {
+        val end = length
+        var index = indexOf('\\')
+        if (index < 0) return this
+        val result = StringBuilder(end).appendRange(this, 0, index)
         while (index < end) {
             val char = this[index++]
             if (char != '\\') {
@@ -169,6 +140,7 @@ internal class PropertiesReader(bytes: ByteArray) {
                     result.append(unicodeEscape(index, end))
                     index += 4
                 }
+
                 else -> result.append(escaped)
             }
         }
@@ -189,8 +161,6 @@ internal class PropertiesReader(bytes: ByteArray) {
         }
         return code.toChar()
     }
-
-    private fun isWhitespace(char: Char): Boolean = char == ' ' || char == '\t' || char == '\u000C'
-
-    private fun isKeyEnd(char: Char): Boolean = char == '=' || char == ':' || isWhitespace(char)
 }
+
+private val LINE = Regex("""((?:\\.|[^\\ \t\f=:])*)[ \t\f]*[=:]?[ \t\f]*((?:\\.|[^\\])*?)[ \t\f]*""")

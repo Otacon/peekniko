@@ -47,7 +47,6 @@ internal class MemoryFileStore : FileStore {
         update { files -> files.filterKeys { it != path && !it.startsWith(prefix) } }
     }
 
-    // Reentrant: a thread that holds the lock can take it again, so the blocks of a store's callers can nest.
     override fun <T> withLock(block: () -> T): T {
         val thread = currentThreadId()
         if (lockOwner.load() != thread) {
@@ -63,15 +62,13 @@ internal class MemoryFileStore : FileStore {
         }
     }
 
-    /** Fails like a disk would: when a file is where a folder of [path] should be, or [path] is a folder. */
     private fun Map<String, ByteArray>.requireNoClashWith(path: String) {
         for (existing in keys) {
             if (path.isInside(existing)) throw IOException("Not a folder: $existing")
             if (existing.isInside(path)) throw IOException("Is a folder: $path")
         }
     }
-
-    /** Whether this path is somewhere inside the folder [folder]. */
+    
     private fun String.isInside(folder: String): Boolean =
         length > folder.length && this[folder.length] == '/' && startsWith(folder)
 

@@ -18,7 +18,7 @@ androidx-startup = "1.1.1" # Same version bundled with androidx-appcompat
 sqldelight = "2.2.1"
 # endregion
 
-agp = "9.5.1"
+agp = "9.5.3"
 compose = "1.12.2"
 antlr-kotlin = "1.0.14"
 dependency-guard = "0.5.0"

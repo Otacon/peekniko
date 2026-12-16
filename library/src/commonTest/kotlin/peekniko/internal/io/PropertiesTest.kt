@@ -14,7 +14,7 @@ internal class PropertiesTest : FunSpec({
             writer.appendString("a", "1")
             writer.appendString("b", "3")
 
-            writer.text() shouldBe "b=2\na=1\nb=3\n"
+            writer.toString() shouldBe "b=2\na=1\nb=3\n"
         }
 
         test("writes numbers and booleans as text") {
@@ -23,7 +23,7 @@ internal class PropertiesTest : FunSpec({
             writer.appendLong("long", Long.MIN_VALUE)
             writer.appendBoolean("boolean", true)
 
-            writer.text() shouldBe "int=-42\nlong=-9223372036854775808\nboolean=true\n"
+            writer.toString() shouldBe "int=-42\nlong=-9223372036854775808\nboolean=true\n"
         }
 
         test("writes nothing for a null value") {
@@ -33,47 +33,46 @@ internal class PropertiesTest : FunSpec({
             writer.appendLong("long", null)
             writer.appendBoolean("boolean", null)
 
-            writer.text() shouldBe ""
+            writer.toString() shouldBe ""
         }
 
         test("escapes separators, comment marks and white space in keys") {
             val writer = PropertiesWriter()
             writer.appendString("#a b=c:d!\\", "")
 
-            writer.text() shouldBe "\\#a\\ b\\=c\\:d\\!\\\\=\n"
+            writer.toString() shouldBe "\\#a\\ b\\=c\\:d\\!\\\\=\n"
         }
 
         test("escapes only the spaces at either end of values, and leaves separators as they are") {
             val writer = PropertiesWriter()
             writer.appendString("key", " a b=c:d#!  ")
 
-            writer.text() shouldBe "key=\\ a b=c:d#!\\ \\ \n"
+            writer.toString() shouldBe "key=\\ a b=c:d#!\\ \\ \n"
         }
 
         test("escapes a lone surrogate, and keeps a pair as it is") {
             val writer = PropertiesWriter()
             writer.appendString("${Char(0xD800)}", "a${Char(0xDC00)}b🎉${Char(0xD83C)}")
 
-            writer.text() shouldBe "\\uD800=a\\uDC00b🎉\\uD83C\n"
+            writer.toString() shouldBe "\\uD800=a\\uDC00b🎉\\uD83C\n"
         }
 
         test("escapes line breaks, tabs, form feeds and backslashes") {
             val writer = PropertiesWriter()
             writer.appendString("key", "\n\r\t\u000C\\")
 
-            writer.text() shouldBe "key=\\n\\r\\t\\f\\\\\n"
+            writer.toString() shouldBe "key=\\n\\r\\t\\f\\\\\n"
         }
 
         test("keeps text outside ASCII as it is") {
             val writer = PropertiesWriter()
             writer.appendString("é", "日本語 🎉")
 
-            writer.text() shouldBe "é=日本語 🎉\n"
+            writer.toString() shouldBe "é=日本語 🎉\n"
         }
     }
 
     context("round trip") {
-        // Lone surrogates are built from their codes: Kotlin/JS writes literals to UTF-8, which can't hold them.
         listOf(
             "plain",
             "",
@@ -90,7 +89,7 @@ internal class PropertiesTest : FunSpec({
                 val writer = PropertiesWriter()
                 writer.appendString(text, text)
 
-                val reader = PropertiesReader(writer.toByteArray())
+                val reader = read(writer.toString())
 
                 reader.size shouldBe 1
                 reader.key(0) shouldBe text
@@ -104,7 +103,7 @@ internal class PropertiesTest : FunSpec({
             writer.appendLong("long", Long.MAX_VALUE)
             writer.appendBoolean("boolean", false)
 
-            val reader = PropertiesReader(writer.toByteArray())
+            val reader = read(writer.toString())
 
             reader.getInt("int") shouldBe Int.MIN_VALUE
             reader.getLong("long") shouldBe Long.MAX_VALUE
@@ -128,7 +127,7 @@ internal class PropertiesTest : FunSpec({
             val writer = PropertiesWriter()
             headers.forEach { (name, value) -> writer.appendString("request.header.$name", value) }
 
-            val reader = PropertiesReader(writer.toByteArray())
+            val reader = read(writer.toString())
 
             List(reader.size) { reader.key(it).removePrefix("request.header.") to reader.value(it) } shouldContainExactly
                 headers
@@ -284,7 +283,5 @@ internal class PropertiesTest : FunSpec({
         }
     }
 })
-
-private fun PropertiesWriter.text(): String = toByteArray().decodeToString()
 
 private fun read(text: String): PropertiesReader = PropertiesReader(text.encodeToByteArray())
