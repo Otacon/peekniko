@@ -17,14 +17,16 @@ import peekniko.NetworkResponse
 import peekniko.internal.io.FileStore
 import peekniko.internal.io.MemoryFileStore
 import peekniko.internal.io.SystemFileStore
+import peekniko.internal.io.hasFileSystem
 import kotlin.random.Random
 import kotlin.time.Instant
 
-internal class NetworkCallFilesTest : FunSpec({
+internal class NetworkCallFilesTest : FunSpec(spec@{
     context("in memory") {
         networkCallFilesTests(createStore = ::MemoryFileStore)
     }
 
+    if (!hasFileSystem) return@spec
     context("on disk") {
         val temporary = SystemFileStore(SystemTemporaryDirectory)
         lateinit var rootName: String

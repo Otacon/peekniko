@@ -31,6 +31,7 @@ composeCompiler {
 
 val generateKotlinGrammarSource =
     tasks.register<AntlrKotlinTask>("generateKotlinGrammarSource") {
+        description = "Generate Antlr Lexers for syntax highlighting and pretty prenting"
         dependsOn("cleanGenerateKotlinGrammarSource")
         source = fileTree(layout.projectDirectory.dir("antlr")) { include("**/*.g4") }
         packageName = "peekniko.internal.json.generated"
@@ -90,17 +91,6 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
-            implementation(libs.kotlinx.coroutines.test)
-            implementation(libs.turbine)
-        }
-        androidMain.dependencies {
-            implementation(libs.androidx.appcompat)
-            implementation(libs.androidx.recyclerview)
-            implementation(libs.androidx.startup)
-            implementation(libs.kotlinx.coroutines.android)
-        }
-        commonTest.dependencies {
-            implementation(libs.kotlin.test)
             implementation(libs.kotest.framework.engine)
             implementation(libs.kotest.assertions.core)
             implementation(libs.kotlinx.coroutines.test)
@@ -122,38 +112,28 @@ kotlin {
                 api(libs.compose.ui)
             }
         }
-        iosMain { dependsOn(composeMain) }
+        val androidJvmMain = create("androidJvmMain") {
+            dependsOn(commonMain.get())
+        }
+
+        androidMain {
+            dependsOn(androidJvmMain)
+            dependencies {
+                implementation(libs.androidx.appcompat)
+                implementation(libs.androidx.recyclerview)
+                implementation(libs.androidx.startup)
+                implementation(libs.kotlinx.coroutines.android)
+            }
+        }
         jvmMain {
             dependsOn(composeMain)
+            dependsOn(androidJvmMain)
             dependencies {
                 implementation(libs.kotlinx.coroutines.swing)
             }
         }
-        webMain {
-            dependsOn(composeMain)
-            dependencies {
-                implementation(libs.compose.ui)
-            }
-        }
-
-        // Storage on disk: every target but the web ones, which keep their calls in memory.
-        val fileSystemMain = create("fileSystemMain") {
-            dependsOn(commonMain.get())
-        }
-        // Code that Android and the JVM share: both run on java.io.
-        val androidJvmMain = create("androidJvmMain") {
-            dependsOn(fileSystemMain)
-        }
-        androidMain { dependsOn(androidJvmMain) }
-        jvmMain { dependsOn(androidJvmMain) }
-        iosMain { dependsOn(fileSystemMain) }
-
-        val fileSystemTest = create("fileSystemTest") {
-            dependsOn(commonTest.get())
-        }
-        getByName("androidHostTest").dependsOn(fileSystemTest)
-        jvmTest { dependsOn(fileSystemTest) }
-        iosTest { dependsOn(fileSystemTest) }
+        iosMain { dependsOn(composeMain) }
+        webMain { dependsOn(composeMain) }
     }
 }
 

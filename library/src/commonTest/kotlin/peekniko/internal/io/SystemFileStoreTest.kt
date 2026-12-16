@@ -11,7 +11,11 @@ import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
 import kotlin.random.Random
 
-internal class SystemFileStoreTest : FunSpec({
+// False in a browser, where kotlinx-io has no file system to reach.
+internal val hasFileSystem: Boolean = runCatching { SystemFileSystem.metadataOrNull(SystemTemporaryDirectory) }.isSuccess
+
+internal class SystemFileStoreTest : FunSpec(spec@{
+    if (!hasFileSystem) return@spec
     lateinit var root: Path
 
     beforeTest {

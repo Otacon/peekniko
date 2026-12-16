@@ -15,8 +15,6 @@ import peekniko.ui.details.BodyViewModel
 import peekniko.ui.details.NetworkCallDetailViewModel
 import peekniko.ui.details.SummaryViewModel
 
-internal expect fun defaultStorage(): NetworkRepository
-
 public object Peekniko {
     private val initializationLock = SynchronizedObject()
     private lateinit var repository: NetworkRepository

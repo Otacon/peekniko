@@ -7,9 +7,11 @@ import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
 import peekniko.NetworkResponse
 import peekniko.internal.io.SystemFileStore
+import peekniko.internal.io.hasFileSystem
 import kotlin.random.Random
 
-internal class FileSystemNetworkRepositoryDiskTest : FunSpec({
+internal class FileSystemNetworkRepositoryDiskTest : FunSpec(spec@{
+    if (!hasFileSystem) return@spec
     lateinit var root: Path
 
     beforeTest {
