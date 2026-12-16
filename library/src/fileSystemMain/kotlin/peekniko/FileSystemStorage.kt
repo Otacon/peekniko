@@ -1,11 +1,11 @@
 package peekniko
 
-public fun Peekniko.Configuration.fileSystemStorage(directoryName: String = DEFAULT_DIRECTORY) {
-    storage = fileSystemRepository(directoryName)
+public fun Peekniko.Configuration.fileSystemStorage() {
+    storage = fileSystemRepository()
 }
 
-internal actual fun defaultStorage(): NetworkRepository = fileSystemRepository(DEFAULT_DIRECTORY)
+internal actual fun defaultStorage(): NetworkRepository = fileSystemRepository()
 
-internal expect fun fileSystemRepository(directoryName: String): NetworkRepository
+internal expect fun fileSystemRepository(): NetworkRepository
 
-private const val DEFAULT_DIRECTORY = "peekniko"
+internal const val DEFAULT_DIRECTORY = "peekniko"

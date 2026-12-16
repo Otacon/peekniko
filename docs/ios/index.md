@@ -46,8 +46,7 @@ Configure Peekniko once when your app starts, before creating your HTTP client:
 import Peekniko
 
 Peekniko.shared.configure { configuration in
-    // Calls are kept on disk by default. To choose the folder:
-    configuration.fileSystemStorage(directoryName: "peekniko")
+    configuration.fileSystemStorage()
 }
 ```
 

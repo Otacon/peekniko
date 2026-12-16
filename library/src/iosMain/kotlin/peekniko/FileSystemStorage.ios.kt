@@ -14,9 +14,9 @@ import platform.Foundation.NSUserDomainMask
 
 
 @OptIn(ExperimentalForeignApi::class)
-internal actual fun fileSystemRepository(directoryName: String): NetworkRepository {
+internal actual fun fileSystemRepository(): NetworkRepository {
     val support = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).first()
-    val root = "$support/$directoryName"
+    val root = "$support/$DEFAULT_DIRECTORY"
     NSFileManager.defaultManager.createDirectoryAtPath(root, withIntermediateDirectories = true, attributes = null, error = null)
     NSURL.fileURLWithPath(root).setResourceValue(true, forKey = NSURLIsExcludedFromBackupKey, error = null)
     return FileSystemNetworkRepository(NetworkCallFiles(SystemFileStore(Path(root))))

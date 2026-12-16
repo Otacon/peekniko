@@ -5,7 +5,7 @@ import peekniko.internal.io.SystemFileStore
 import peekniko.internal.storage.FileSystemNetworkRepository
 import peekniko.internal.storage.NetworkCallFiles
 
-internal actual fun fileSystemRepository(directoryName: String): NetworkRepository {
-    val root = Path(Peekniko.context.noBackupFilesDir.path, directoryName)
+internal actual fun fileSystemRepository(): NetworkRepository {
+    val root = Path(Peekniko.context.noBackupFilesDir.path, DEFAULT_DIRECTORY)
     return FileSystemNetworkRepository(NetworkCallFiles(SystemFileStore(root)))
 }
