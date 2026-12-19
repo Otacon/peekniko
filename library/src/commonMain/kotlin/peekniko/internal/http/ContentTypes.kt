@@ -24,3 +24,18 @@ internal fun String.isRasterImageContentType(): Boolean =
 
 internal fun List<NetworkHeader>.contentType(): String? =
     firstOrNull { it.name.equals("content-type", ignoreCase = true) }?.value
+
+internal enum class BodySyntax { Json, Xml, Html, FormUrlEncoded, None }
+
+internal fun String?.toBodySyntax(): BodySyntax {
+    val mediaType = (this ?: return BodySyntax.None).substringBefore(';').trim().lowercase()
+    return when {
+        mediaType == "application/json" || mediaType == "text/json" || mediaType.endsWith("+json") -> BodySyntax.Json
+        mediaType == "application/xml" || mediaType == "text/xml" || mediaType.endsWith("+xml") -> BodySyntax.Xml
+        mediaType == "text/html" || mediaType == "application/html" || mediaType == "application/xhtml+xml" ->
+            BodySyntax.Html
+
+        mediaType == "application/x-www-form-urlencoded" -> BodySyntax.FormUrlEncoded
+        else -> BodySyntax.None
+    }
+}

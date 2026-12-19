@@ -58,6 +58,10 @@ public object Peekniko {
         )
     }
 
+    internal val bodyRendererThemeProvider: BodyRendererThemeProvider by lazy { BodyRendererThemeProvider() }
+
+    internal val streamingBodyRendererFactory: StreamingBodyRendererFactory by lazy { StreamingBodyRendererFactory() }
+
     private val clipboard by lazy {
         createClipboard()
     }
@@ -92,7 +96,7 @@ public object Peekniko {
     internal fun createBodyViewModel(transactionId: String, isRequest: Boolean): BodyViewModel =
         BodyViewModel(
             repository = networkRepository,
-            themeProvider = BodyRendererThemeProvider(),
+            themeProvider = bodyRendererThemeProvider,
             bodyRenderer = bodyRenderer,
             transactionId = transactionId,
             isRequest = isRequest,

@@ -5,17 +5,12 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import android.widget.ImageView
-import android.widget.TextView
 import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
-import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import peekniko.Peekniko
-import peekniko.internal.bodyrenderer.platformText
-import peekniko.internal.bodyrenderer.spannedText
+import peekniko.createSourceBodyViewModel
 import peekniko.internal.support.FlowCollectionFragment
-import peekniko.internal.support.decodeBitmap
 import peekniko.internal.support.viewById
 import peekniko.internal.support.viewModels
 import peekniko.library.R
@@ -25,18 +20,14 @@ internal class BodyFragment : FlowCollectionFragment(
     resumedAndVisibleOnly = true
 ), MenuProvider {
 
-    private val viewModel: BodyViewModel by viewModels {
+    private val viewModel: SourceBodyViewModel by viewModels {
         val arguments = requireArguments()
         val transactionId = arguments.getString(ARG_TRANSACTION_ID) ?: error("Missing transaction ID")
         check(arguments.containsKey(ARG_IS_REQUEST)) { "Missing isRequest" }
-        Peekniko.createBodyViewModel(transactionId, isRequest = arguments.getBoolean(ARG_IS_REQUEST))
+        Peekniko.createSourceBodyViewModel(transactionId, isRequest = arguments.getBoolean(ARG_IS_REQUEST))
     }
 
-    private val progress: View by viewById(R.id.bodyProgress)
-    private val content: View by viewById(R.id.bodyScrollView)
-    private val emptyScreen: View by viewById(R.id.bodyEmptyScreen)
-    private val body: TextView by viewById(R.id.bodyText)
-    private val image: ImageView by viewById(R.id.bodyImage)
+    private val sourceBody: SourceBodyView by viewById(R.id.sourceBody)
 
     private val menuHost: MenuHost get() = (requireParentFragment() as NetworkCallDetailFragment).menuHost
     private var menuPrettyPrintState = PrettyPrintState.Unavailable
@@ -47,7 +38,6 @@ internal class BodyFragment : FlowCollectionFragment(
         collectInView {
             viewModel.state.collect { state -> bind(state) }
         }
-        viewModel.onViewCreated()
     }
 
     override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
@@ -86,54 +76,23 @@ internal class BodyFragment : FlowCollectionFragment(
         else -> false
     }
 
-    private suspend fun bind(state: BodyViewModel.State) {
+    private fun bind(state: SourceBodyViewModel.State) {
         if (state.prettyPrintState != menuPrettyPrintState) {
             menuPrettyPrintState = state.prettyPrintState
             menuHost.invalidateMenu()
         }
-        val isEmpty = when (val stateBody = state.body) {
-            is BodyViewModel.Body.Image -> {
-                val bitmap = stateBody.bytes.decodeBitmap()
-                if (bitmap != null) {
-                    image.setImageBitmap(bitmap)
-                    image.isVisible = true
-                    body.isVisible = false
-                    body.text = null
-                } else {
-                    image.setImageDrawable(null)
-                    image.isVisible = false
-                    body.isVisible = true
-                    body.setText(R.string.peekniko_body_image_error)
-                }
-                false
-            }
-
-            is BodyViewModel.Body.Text, null -> {
-                val platformText = (stateBody?.text ?: spannedText()).platformText
-                image.setImageDrawable(null)
-                image.isVisible = false
-                body.isVisible = true
-                body.text = platformText
-                platformText.isBlank()
-            }
-        }
         when {
-            state.isLoading -> {
-                progress.isVisible = true
-                content.isVisible = false
-                emptyScreen.isVisible = false
-            }
+            state.isLoading -> sourceBody.showLoading()
+            else -> when (val content = state.content) {
+                is SourceBodyViewModel.Content.Source -> sourceBody.renderText(
+                    filePath = content.filePath,
+                    contentType = content.contentType,
+                    prettyPrint = content.prettyPrintEnabled
+                )
 
-            isEmpty -> {
-                progress.isVisible = false
-                content.isVisible = false
-                emptyScreen.isVisible = true
-            }
-
-            else -> {
-                progress.isVisible = false
-                content.isVisible = true
-                emptyScreen.isVisible = false
+                is SourceBodyViewModel.Content.Image -> sourceBody.renderImage(content.filePath)
+                is SourceBodyViewModel.Content.Error -> sourceBody.renderMessage(content.text)
+                null -> sourceBody.showEmpty()
             }
         }
     }
