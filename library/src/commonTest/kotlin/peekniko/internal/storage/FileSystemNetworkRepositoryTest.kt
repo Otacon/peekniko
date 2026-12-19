@@ -18,10 +18,12 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.io.IOException
+import peekniko.internal.io.FakeFileStore
 import peekniko.internal.io.FileStore
 import peekniko.internal.io.MemoryFileStore
 import kotlin.time.Instant
 
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class FileSystemNetworkRepositoryTest : FunSpec({
     lateinit var store: MemoryFileStore
     lateinit var repository: FileSystemNetworkRepository
@@ -516,6 +518,56 @@ internal class FileSystemNetworkRepositoryTest : FunSpec({
             }
         }
 
+        test("observeMetadata emits the call with its bodies left unloaded") {
+            repository.insert(
+                "meta-id",
+                sampleRequest(endpoint = "/items", body = "request body".encodeToByteArray()),
+            ).await()
+            repository.insert("meta-id", sampleResponse(code = 200, body = "response body".encodeToByteArray())).await()
+            repository.observeMetadata("meta-id").test {
+                val call = awaitItem()!!
+                call.request.endpoint shouldBe "/items"
+                call.request.body shouldBe null
+                val response = call.response as NetworkResponse.Response
+                response.code shouldBe 200
+                response.body shouldBe null
+                expectNoEvents()
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+        test("observeMetadata emits null for an unknown ID") {
+            repository.observeMetadata("not-found").test {
+                awaitItem() shouldBe null
+                expectNoEvents()
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+        test("observeMetadata emits updated metadata when the call changes") {
+            repository.insert("meta-id", sampleRequest(endpoint = "/first")).await()
+            repository.observeMetadata("meta-id").test {
+                awaitItem()!!.request.endpoint shouldBe "/first"
+                repository.insert("meta-id", sampleRequest(endpoint = "/second")).await()
+                awaitItem()!!.request.endpoint shouldBe "/second"
+                expectNoEvents()
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+        test("observeMetadata leaves the body unloaded where observeById loads it") {
+            repository.insert("both-id", sampleRequest(body = "the body".encodeToByteArray())).await()
+            repository.observeById("both-id").first()!!.request.body!!.decodeToString() shouldBe "the body"
+            repository.observeMetadata("both-id").first()!!.request.body shouldBe null
+        }
+
+        test("body file paths are null when storage is not disk-backed") {
+            repository.insert("no-disk", sampleRequest(body = byteArrayOf(1))).await()
+            repository.insert("no-disk", sampleResponse(body = byteArrayOf(2))).await()
+            repository.requestBodyFilePath("no-disk") shouldBe null
+            repository.responseBodyFilePath("no-disk") shouldBe null
+        }
+
         test("observeCallSummaries emits a pending call without a response") {
             repository.insert(
                 "pending",
@@ -716,13 +768,13 @@ internal class FileSystemNetworkRepositoryTest : FunSpec({
         }
 
         test("a clear that fails partway keeps the calls still on disk, and a later clear removes them") {
-            val failing = FailingDeleteFileStore(store)
+            val failing = FakeFileStore(store)
             val repository = failing.repository()
             repository.insert("first", sampleRequest(timestamp = 1)).await()
             repository.insert("second", sampleRequest(timestamp = 2)).await()
             repository.insert("third", sampleRequest(timestamp = 3)).await()
 
-            failing.succeedingDeletes = 1
+            failing.failDeleteAfter = 1
             shouldThrow<IOException> { repository.clear() }
 
             val left = repository.getAll()
@@ -734,14 +786,14 @@ internal class FileSystemNetworkRepositoryTest : FunSpec({
         }
 
         test("observers see the calls left by a clear that fails partway") {
-            val failing = FailingDeleteFileStore(store)
+            val failing = FakeFileStore(store)
             val repository = failing.repository()
             repository.insert("first", sampleRequest(timestamp = 1)).await()
             repository.insert("second", sampleRequest(timestamp = 2)).await()
             repository.observeCallSummaries().test {
                 awaitItem().size shouldBe 2
 
-                failing.succeedingDeletes = 1
+                failing.failDeleteAfter = 1
                 shouldThrow<IOException> { repository.clear() }
 
                 awaitItem().size shouldBe 1
@@ -799,14 +851,14 @@ internal class FileSystemNetworkRepositoryTest : FunSpec({
         test("summaries never read bodies") {
             repository.insert("call", sampleRequest(body = byteArrayOf(1))).await()
             repository.insert("call", sampleResponse(body = byteArrayOf(2))).await()
-            val counting = CountingFileStore(store)
+            val counting = FakeFileStore(store)
 
             counting.repository().observeCallSummaries().first().single().responseBodySize shouldBe 1L
             counting.bodyReads shouldBe 0
         }
 
         test("observing calls reads bodies only when the observed calls change") {
-            val counting = CountingFileStore(store)
+            val counting = FakeFileStore(store)
             val repository = counting.repository()
             repository.insert("call", sampleRequest(timestamp = 1, body = byteArrayOf(1))).await()
 
@@ -845,7 +897,7 @@ internal class FileSystemNetworkRepositoryTest : FunSpec({
 
     context("lock") {
         test("inserts, removal and clearing change files only under the lock") {
-            val locking = LockCheckingFileStore(store)
+            val locking = FakeFileStore(store)
             val repository = locking.repository()
             repository.insert("1", sampleRequest(timestamp = 1, body = byteArrayOf(1))).await()
             repository.insert("1", sampleResponse(body = byteArrayOf(2))).await()
@@ -862,7 +914,7 @@ internal class FileSystemNetworkRepositoryTest : FunSpec({
                 listOf(1L, 2L, 3L).forEach { insert("$it", sampleRequest(timestamp = it)).await() }
             }
             store.write("calls/not-a-call/metadata", byteArrayOf(1))
-            val locking = LockCheckingFileStore(store)
+            val locking = FakeFileStore(store)
 
             locking.repository().getAll().size shouldBe 3
 
@@ -872,14 +924,14 @@ internal class FileSystemNetworkRepositoryTest : FunSpec({
 
     context("storage errors") {
         test("a write that fails fails its insert, changes nothing, and later inserts still work") {
-            val failing = FailingWritesFileStore(store)
+            val failing = FakeFileStore(store)
             val repository = failing.repository()
             repository.insert("kept", sampleRequest(timestamp = 1)).await()
 
-            failing.failing = true
+            failing.failWrites = true
             shouldThrow<IOException> { repository.insert("lost", sampleRequest(timestamp = 2)).await() }
             shouldThrow<IOException> { repository.insert("kept", sampleResponse()).await() }
-            failing.failing = false
+            failing.failWrites = false
 
             repository.getAll().map { it.id to it.response } shouldContainExactly listOf("kept" to null)
             repository.insert("next", sampleRequest(timestamp = 3)).await() shouldBe true
@@ -921,65 +973,3 @@ private fun pendingSummary(id: String, timestamp: Long): NetworkCallSummary = Ne
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun FileStore.repository(): FileSystemNetworkRepository =
     FileSystemNetworkRepository(NetworkCallFiles(this), dispatcher = UnconfinedTestDispatcher())
-
-private class CountingFileStore(private val delegate: FileStore) : FileStore by delegate {
-    var bodyReads = 0
-
-    override fun read(path: String): ByteArray {
-        if (path.endsWith(".body")) bodyReads++
-        return delegate.read(path)
-    }
-}
-
-private class FailingWritesFileStore(private val delegate: FileStore) : FileStore by delegate {
-    var failing = false
-
-    override fun write(path: String, bytes: ByteArray) {
-        if (failing) throw IOException("No space left on device")
-        delegate.write(path, bytes)
-    }
-}
-
-private class FailingDeleteFileStore(private val delegate: FileStore) : FileStore by delegate {
-    // Once set, lets this many deletes through and fails the next one only, as a clear interrupted partway would.
-    var succeedingDeletes: Int? = null
-
-    override fun delete(path: String) {
-        val left = succeedingDeletes
-        if (left != null) {
-            succeedingDeletes = if (left == 0) null else left - 1
-            if (left == 0) throw IOException("Permission denied")
-        }
-        delegate.delete(path)
-    }
-}
-
-private class LockCheckingFileStore(private val delegate: FileStore) : FileStore by delegate {
-    val unlockedAccesses = mutableListOf<String>()
-    private var locked = false
-
-    override fun write(path: String, bytes: ByteArray) {
-        if (!locked) unlockedAccesses += "write $path"
-        delegate.write(path, bytes)
-    }
-
-    override fun delete(path: String) {
-        if (!locked) unlockedAccesses += "delete $path"
-        delegate.delete(path)
-    }
-
-    override fun list(path: String): List<String> {
-        if (!locked) unlockedAccesses += "list $path"
-        return delegate.list(path)
-    }
-
-    override fun <T> withLock(block: () -> T): T = delegate.withLock {
-        check(!locked) { "The lock isn't reentrant" }
-        locked = true
-        try {
-            block()
-        } finally {
-            locked = false
-        }
-    }
-}

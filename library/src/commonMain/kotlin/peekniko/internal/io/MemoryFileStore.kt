@@ -47,6 +47,9 @@ internal class MemoryFileStore : FileStore {
         update { files -> files.filterKeys { it != path && !it.startsWith(prefix) } }
     }
 
+    // Held in memory, not on a real file system, so a stored file cannot be opened directly by path.
+    override fun absolutePath(path: String): String? = null
+
     override fun <T> withLock(block: () -> T): T {
         val thread = currentThreadId()
         if (lockOwner.load() != thread) {

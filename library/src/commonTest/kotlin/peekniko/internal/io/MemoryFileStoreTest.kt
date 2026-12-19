@@ -13,4 +13,8 @@ internal class MemoryFileStoreTest : FunSpec({
             store.withLock { store.withLock { store.withLock { 42 } } } shouldBe 42
         }
     }
+
+    test("has no absolute path because it is not backed by a file system") {
+        MemoryFileStore().absolutePath("calls/x/request.body") shouldBe null
+    }
 })

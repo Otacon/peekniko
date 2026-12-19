@@ -6,12 +6,12 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import kotlinx.io.IOException
 import kotlinx.io.buffered
+import kotlinx.io.readByteArray
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
 import kotlin.random.Random
 
-// False in a browser, where kotlinx-io has no file system to reach.
 internal val hasFileSystem: Boolean = runCatching { SystemFileSystem.metadataOrNull(SystemTemporaryDirectory) }.isSuccess
 
 internal class SystemFileStoreTest : FunSpec(spec@{
@@ -77,6 +77,26 @@ internal class SystemFileStoreTest : FunSpec(spec@{
             store.delete("calls")
 
             SystemFileSystem.exists(Path(root, "calls")) shouldBe false
+        }
+    }
+
+    context("absolutePath") {
+        test("returns a real filesystem path that points at the stored file") {
+            val store = SystemFileStore(root)
+            store.write("folder/file", "hello".encodeToByteArray())
+
+            val path = store.absolutePath("folder/file")
+
+            SystemFileSystem.source(Path(path)).buffered().use { it.readByteArray() }.decodeToString() shouldBe "hello"
+        }
+
+        test("joins the path under the root and does not require the file to exist") {
+            SystemFileStore(root).absolutePath("calls/x/request.body") shouldBe
+                Path(root, "calls/x/request.body").toString()
+        }
+
+        test("rejects an invalid path") {
+            shouldThrow<IllegalArgumentException> { SystemFileStore(root).absolutePath("../escape") }
         }
     }
 })

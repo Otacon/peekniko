@@ -34,6 +34,10 @@ internal class NetworkCallFiles(
         fileStore.write("$folder/$METADATA_FILE", stored.encode())
     }
 
+    fun requestBodyFilePath(id: String): String? = fileStore.absolutePath("${folderOf(id)}/$REQUEST_BODY_FILE")
+
+    fun responseBodyFilePath(id: String): String? = fileStore.absolutePath("${folderOf(id)}/$RESPONSE_BODY_FILE")
+
     fun readBodies(stored: StoredCall): NetworkCall {
         val folder = folderOf(stored.call.id)
         val requestBody = stored.requestBodySize?.let { readBody("$folder/$REQUEST_BODY_FILE") }

@@ -55,6 +55,8 @@ internal class SystemFileStore(
         file(path).deleteRecursively()
     }
 
+    override fun absolutePath(path: String): String = file(path).toString()
+
     override fun <T> withLock(block: () -> T): T {
         root.createFolders()
         return Path(root, LOCK_FILE).withFileLock(block)

@@ -68,6 +68,15 @@ internal class SqlDelightNetworkRepository(
         .observeCalls()
         .map { it.singleOrNull() }
 
+    override fun observeMetadata(id: String): Flow<NetworkCall?> =
+        throw UnsupportedOperationException("SqlDelight storage does not support metadata-only observation")
+
+    override fun requestBodyFilePath(id: String): String =
+        throw UnsupportedOperationException("SqlDelight storage is not disk-backed")
+
+    override fun responseBodyFilePath(id: String): String =
+        throw UnsupportedOperationException("SqlDelight storage is not disk-backed")
+
     override fun insert(id: String, request: NetworkRequest): Deferred<Boolean> {
         val snapshot = request.snapshot()
         return asyncScope.async {
