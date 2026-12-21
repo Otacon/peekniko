@@ -13,6 +13,12 @@ public interface NetworkRepository {
 
     public fun observeById(id: String): Flow<NetworkCall?>
 
+    public fun observeMetadata(id: String): Flow<NetworkCall?>
+
+    public fun requestBodyFilePath(id: String): String?
+
+    public fun responseBodyFilePath(id: String): String?
+
     public fun insert(id: String, request: NetworkRequest): Deferred<Boolean>
 
     public fun insert(id: String, response: NetworkResponse): Deferred<Boolean>

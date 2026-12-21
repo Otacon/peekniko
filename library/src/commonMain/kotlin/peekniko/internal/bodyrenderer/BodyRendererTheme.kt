@@ -2,7 +2,7 @@ package peekniko.internal.bodyrenderer
 
 import peekniko.internal.support.isSystemDarkMode
 
-internal sealed interface BodyRendererTheme {
+internal interface BodyRendererTheme {
     val key: Color
     val string: Color
     val integer: Color

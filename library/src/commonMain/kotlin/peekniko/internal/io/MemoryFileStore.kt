@@ -47,6 +47,8 @@ internal class MemoryFileStore : FileStore {
         update { files -> files.filterKeys { it != path && !it.startsWith(prefix) } }
     }
 
+    override fun absolutePath(path: String): String? = null
+
     override fun <T> withLock(block: () -> T): T {
         val thread = currentThreadId()
         if (lockOwner.load() != thread) {

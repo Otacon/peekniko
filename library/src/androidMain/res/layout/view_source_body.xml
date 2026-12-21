@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge
+        xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:tools="http://schemas.android.com/tools"
+        tools:parentTag="android.widget.FrameLayout">
+
+    <ProgressBar
+        android:id="@+id/bodyProgress"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:visibility="visible"
+        android:indeterminate="true"
+        android:layout_gravity="center"/>
+
+    <TextView
+        android:id="@+id/bodyEmptyScreen"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        android:layout_gravity="center"
+        android:paddingHorizontal="16dp"
+        android:text="@string/peekniko_empty_body"
+        tools:visibility="visible"/>
+
+    <peekniko.ui.details.SourceScrollView
+        android:id="@+id/bodyScrollView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scrollbars="vertical"
+        android:fadeScrollbars="false"
+        android:saveEnabled="false"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <peekniko.ui.details.SourceTextView
+                android:id="@+id/bodyText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:saveEnabled="false"
+                style="@style/Widget.Peekniko.HeaderSectionContent"
+                tools:text="{ 'Key': 'value' }"/>
+
+            <ImageView
+                android:id="@+id/bodyImage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="16dp"
+                android:adjustViewBounds="true"
+                android:scaleType="fitCenter"
+                android:contentDescription="@string/peekniko_body_image"
+                android:visibility="gone"/>
+        </FrameLayout>
+    </peekniko.ui.details.SourceScrollView>
+</merge>

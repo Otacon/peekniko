@@ -12,6 +12,8 @@ internal interface FileStore {
 
     fun delete(path: String)
 
+    fun absolutePath(path: String): String?
+
     fun <T> withLock(block: () -> T): T
 }
 

@@ -14,6 +14,7 @@ import peekniko.NetworkCall
 import peekniko.NetworkHeader
 import peekniko.NetworkMethod
 import peekniko.NetworkResponse
+import peekniko.internal.io.FakeFileStore
 import peekniko.internal.io.FileStore
 import peekniko.internal.io.MemoryFileStore
 import peekniko.internal.io.SystemFileStore
@@ -303,7 +304,7 @@ private suspend fun FunSpecContainerScope.networkCallFilesTests(createStore: () 
         test("skips a call it can't read for now, and keeps it") {
             files.write(NetworkCall("call", sampleRequest()))
 
-            NetworkCallFiles(FailingReads(store)).readAll().shouldBeEmpty()
+            NetworkCallFiles(FakeFileStore(store).apply { failReads = true }).readAll().shouldBeEmpty()
 
             files.readAll().map { it.call.id } shouldContainExactly listOf("call")
         }
@@ -384,7 +385,9 @@ private suspend fun FunSpecContainerScope.networkCallFilesTests(createStore: () 
         test("a delete stopped halfway leaves no call behind") {
             files.write(NetworkCall("call", sampleRequest()), requestBody = byteArrayOf(1))
 
-            shouldThrow<IOException> { NetworkCallFiles(FailingFolderDeletes(store)).delete("call") }
+            shouldThrow<IOException> {
+                NetworkCallFiles(FakeFileStore(store).apply { failTopLevelDeletes = true }).delete("call")
+            }
 
             files.readAll().shouldBeEmpty()
         }
@@ -421,13 +424,3 @@ private fun FileStore.editMetadata(id: String, edit: (String) -> String) {
     write(path, edit(read(path).decodeToString()).encodeToByteArray())
 }
 
-private class FailingReads(store: FileStore) : FileStore by store {
-    override fun read(path: String): ByteArray = throw IOException("Too many open files")
-}
-
-private class FailingFolderDeletes(private val store: FileStore) : FileStore by store {
-    override fun delete(path: String) {
-        if (path.count { it == '/' } < 2) throw IOException("Killed")
-        store.delete(path)
-    }
-}
