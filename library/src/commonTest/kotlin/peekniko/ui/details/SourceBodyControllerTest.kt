@@ -8,13 +8,13 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.io.IOException
 import peekniko.bbText
 import peekniko.internal.bodyrenderer.ChunkReader
 import peekniko.internal.bodyrenderer.SpannedText
 import peekniko.internal.bodyrenderer.spannedText
 import peekniko.internal.http.BodySyntax
 import peekniko.ui.details.SourceBodyViewModel.Content
-import java.io.IOException
 
 internal class SourceBodyControllerTest : FunSpec({
 
@@ -74,7 +74,7 @@ internal class SourceBodyControllerTest : FunSpec({
         val controller = SourceBodyController(
             display = display,
             openReader = { content ->
-                FakeReader(chunksByPath.getValue(content.filePath), failOnRead) { onRead() }.also { opened += it }
+                FakeReader(chunksByPath.getValue(content.path), failOnRead) { onRead() }.also { opened += it }
             },
             ioDispatcher = dispatcher,
         )
@@ -183,6 +183,16 @@ internal class SourceBodyControllerTest : FunSpec({
             controller.loadMore()
             settle()
             display.readErrors shouldBe 1
+            opened.single().closed shouldBe true
+        }
+    }
+
+    test("shows no read error when a read fails because the body was stopped meanwhile") {
+        withFixture(failOnRead = 1) {
+            onRead = { controller.stop() }
+            controller.stream(source())
+            settle()
+            display.readErrors shouldBe 0
             opened.single().closed shouldBe true
         }
     }

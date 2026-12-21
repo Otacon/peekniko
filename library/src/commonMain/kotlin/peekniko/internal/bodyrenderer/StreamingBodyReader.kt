@@ -1,19 +1,15 @@
 package peekniko.internal.bodyrenderer
 
+import kotlinx.io.RawSource
 import org.antlr.v4.kotlinruntime.Token
 import peekniko.internal.http.BodySyntax
-import java.io.Closeable
-import java.io.File
-import java.io.InputStreamReader
-import java.io.Reader
-import java.nio.charset.Charset
 
-internal interface ChunkReader : Closeable {
+internal interface ChunkReader : AutoCloseable {
     fun next(): SpannedText?
 }
 
 internal class StreamingBodyReader(
-    private val filePath: String,
+    private val openSource: () -> RawSource,
     private val charset: String?,
     private val syntax: BodySyntax,
     private val prettyPrint: Boolean,
@@ -33,7 +29,7 @@ internal class StreamingBodyReader(
     }
 
     private fun open(): Pipeline {
-        val reader = InputStreamReader(File(filePath).inputStream().buffered(), charset.toCharset())
+        val reader = openCharInput(openSource(), charset)
         val stream = ReaderCharStream(reader)
         val highlighter = syntax.highlighter(stream, prettyPrint, theme) ?: return Verbatim(reader, charsPerChunk)
         return Highlighted(reader, stream, highlighter, tokensPerChunk)
@@ -45,17 +41,17 @@ internal class StreamingBodyReader(
         finished = true
     }
 
-    private sealed interface Pipeline : Closeable {
+    private sealed interface Pipeline : AutoCloseable {
         fun next(): SpannedText?
     }
 
-    private class Verbatim(private val reader: Reader, charsPerChunk: Int) : Pipeline {
+    private class Verbatim(private val reader: CharInput, charsPerChunk: Int) : Pipeline {
         private val buffer = CharArray(charsPerChunk)
 
         override fun next(): SpannedText? {
             val read = reader.read(buffer)
             if (read < 0) return null
-            return spannedText { append(String(buffer, 0, read)) }
+            return spannedText { append(buffer.concatToString(0, read)) }
         }
 
         override fun close() {
@@ -64,7 +60,7 @@ internal class StreamingBodyReader(
     }
 
     private class Highlighted(
-        private val reader: Reader,
+        private val reader: CharInput,
         private val stream: ReaderCharStream,
         private val highlighter: SyntaxHighlighter,
         private val tokensPerChunk: Int,
@@ -106,6 +102,3 @@ internal class StreamingBodyReader(
         const val LOOK_BEHIND = 1_024
     }
 }
-
-private fun String?.toCharset(): Charset =
-    this?.let { name -> runCatching { Charset.forName(name) }.getOrNull() } ?: Charsets.UTF_8

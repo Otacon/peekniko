@@ -3,13 +3,16 @@ package peekniko.internal.bodyrenderer
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.datatest.withData
 import io.kotest.matchers.shouldBe
+import kotlinx.io.Buffer
 import org.antlr.v4.kotlinruntime.CharStream
 import org.antlr.v4.kotlinruntime.StringCharStream
 import org.antlr.v4.kotlinruntime.Token
 import peekniko.internal.http.BodySyntax
-import java.io.StringReader
 
 internal class ReaderCharStreamTest : FunSpec({
+
+    // A small block makes the input return short reads, as it does when decoding multi-byte text.
+    fun input(text: String) = DecodingCharInput(Buffer().apply { write(text.encodeToByteArray()) }, charset = null, blockSize = 3)
 
     data class Lexed(val type: Int, val start: Int, val end: Int, val text: String)
 
@@ -26,12 +29,12 @@ internal class ReaderCharStreamTest : FunSpec({
     }
 
     fun inMemory(syntax: BodySyntax, payload: String): List<Lexed> {
-        val stream = ReaderCharStream(StringReader(payload))
+        val stream = ReaderCharStream(input(payload))
         return lex(syntax, StringCharStream(payload), stream)
     }
 
     fun trimmedAfterEveryToken(syntax: BodySyntax, payload: String): List<Lexed> {
-        val stream = ReaderCharStream(StringReader(payload), blockSize = 4, trimThreshold = 1)
+        val stream = ReaderCharStream(input(payload), blockSize = 4, trimThreshold = 1)
         return lex(syntax, stream, stream) { token -> stream.dropBefore(token.startIndex) }
     }
 
@@ -49,14 +52,14 @@ internal class ReaderCharStreamTest : FunSpec({
 
     test("reads text that spans several blocks") {
         val payload = "0123456789abcdefghijklmnopqrstuvwxyz"
-        val stream = ReaderCharStream(StringReader(payload), blockSize = 4)
+        val stream = ReaderCharStream(input(payload), blockSize = 4)
         stream.substring(2, 30) shouldBe payload.substring(2, 30)
         stream.substring(0, payload.length) shouldBe payload
         stream.charAt(31) shouldBe 'v'
     }
 
     test("forgets text before a trim once past the threshold, keeping what follows") {
-        val stream = ReaderCharStream(StringReader("0123456789"), blockSize = 4, trimThreshold = 4)
+        val stream = ReaderCharStream(input("0123456789"), blockSize = 4, trimThreshold = 4)
         stream.seek(6)
 
         stream.dropBefore(3)
@@ -68,13 +71,13 @@ internal class ReaderCharStreamTest : FunSpec({
     }
 
     test("never trims past the current position") {
-        val stream = ReaderCharStream(StringReader("0123456789"), trimThreshold = 1)
+        val stream = ReaderCharStream(input("0123456789"), trimThreshold = 1)
         stream.seek(2)
         stream.dropBefore(8)
         stream.substring(2, 4) shouldBe "23"
     }
 
     test("reports the full length once the input is drained") {
-        ReaderCharStream(StringReader("0123456789"), blockSize = 3).size() shouldBe 10
+        ReaderCharStream(input("0123456789"), blockSize = 3).size() shouldBe 10
     }
 })

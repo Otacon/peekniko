@@ -2,7 +2,6 @@ package peekniko.internal.support
 
 import androidx.fragment.app.Fragment
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -10,6 +9,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import peekniko.internal.coroutines.PeeknikoDispatchers
 
 internal abstract class FlowCollectionFragment(
     contentLayoutId: Int,
@@ -24,7 +24,7 @@ internal abstract class FlowCollectionFragment(
 
     protected fun collectInView(block: suspend CoroutineScope.() -> Unit) {
         check(collectionScope == null) { "Collection already registered for this view" }
-        collectionScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        collectionScope = CoroutineScope(SupervisorJob() + PeeknikoDispatchers.Main.immediate)
         collectionBlock = block
         updateCollection()
     }

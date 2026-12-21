@@ -1,7 +1,6 @@
 package peekniko.ui.details
 
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOn
@@ -15,6 +14,7 @@ import peekniko.NetworkResponse
 import peekniko.fullUrl
 import peekniko.internal.bodyrenderer.SpannedText
 import peekniko.internal.bodyrenderer.spannedText
+import peekniko.internal.coroutines.PeeknikoDispatchers
 import peekniko.internal.export.ClipboardExporter
 import peekniko.internal.formatting.TimeFormatter
 import peekniko.internal.http.httpMessage
@@ -24,7 +24,7 @@ import peekniko.isSsl
 internal class SummaryViewModel(
     repository: NetworkRepository,
     transactionId: String,
-    backgroundDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    backgroundDispatcher: CoroutineDispatcher = PeeknikoDispatchers.Default,
     private val timeFormatter: TimeFormatter,
     private val curlExporter: ClipboardExporter,
     private val textExporter: ClipboardExporter,

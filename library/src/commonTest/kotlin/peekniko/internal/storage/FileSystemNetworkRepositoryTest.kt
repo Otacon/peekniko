@@ -561,11 +561,11 @@ internal class FileSystemNetworkRepositoryTest : FunSpec({
             repository.observeMetadata("both-id").first()!!.request.body shouldBe null
         }
 
-        test("body file paths are null when storage is not disk-backed") {
+        test("body file paths open the bodies from the store, even when it is not disk-backed") {
             repository.insert("no-disk", sampleRequest(body = byteArrayOf(1))).await()
-            repository.insert("no-disk", sampleResponse(body = byteArrayOf(2))).await()
-            repository.requestBodyFilePath("no-disk") shouldBe null
-            repository.responseBodyFilePath("no-disk") shouldBe null
+            repository.insert("no-disk", sampleResponse(body = byteArrayOf(2, 3))).await()
+            store.read(repository.requestBodyPath("no-disk")!!).toList() shouldBe listOf<Byte>(1)
+            store.read(repository.responseBodyPath("no-disk")!!).toList() shouldBe listOf<Byte>(2, 3)
         }
 
         test("observeCallSummaries emits a pending call without a response") {

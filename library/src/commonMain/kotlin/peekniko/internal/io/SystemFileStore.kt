@@ -1,6 +1,7 @@
 package peekniko.internal.io
 
 import kotlinx.io.IOException
+import kotlinx.io.RawSource
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -57,6 +58,8 @@ internal class SystemFileStore(
 
     override fun absolutePath(path: String): String = file(path).toString()
 
+    override fun source(path: String): RawSource = file(path).openSource()
+
     override fun <T> withLock(block: () -> T): T {
         root.createFolders()
         return Path(root, LOCK_FILE).withFileLock(block)
@@ -84,5 +87,7 @@ private const val LOCK_FILE = ".lock"
 internal expect fun <T> Path.withFileLock(block: () -> T): T
 
 internal expect fun Path.replace(target: Path)
+
+internal expect fun Path.openSource(): RawSource
 
 internal expect fun Path.createFolders()

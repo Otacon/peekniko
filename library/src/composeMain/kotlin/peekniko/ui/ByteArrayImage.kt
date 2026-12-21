@@ -15,9 +15,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.skia.Image
+import peekniko.internal.coroutines.PeeknikoDispatchers
 
 @Composable
 internal fun ByteArrayImage(
@@ -26,7 +26,7 @@ internal fun ByteArrayImage(
     modifier: Modifier = Modifier,
 ) {
     val decoded by produceState<DecodedImage>(DecodedImage.Loading, bytes) {
-        value = withContext(Dispatchers.Default) {
+        value = withContext(PeeknikoDispatchers.Default) {
             runCatching {
                 val bitmap = Image.makeFromEncoded(bytes).toComposeImageBitmap()
                 DecodedImage.Ready(bitmap)

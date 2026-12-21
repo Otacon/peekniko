@@ -1,7 +1,6 @@
 package peekniko.ui.details
 
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -11,6 +10,7 @@ import kotlinx.coroutines.flow.stateIn
 import peekniko.NetworkCall
 import peekniko.NetworkRepository
 import peekniko.NetworkResponse
+import peekniko.internal.coroutines.PeeknikoDispatchers
 import peekniko.internal.http.BodySyntax
 import peekniko.internal.http.charset
 import peekniko.internal.http.contentType
@@ -22,7 +22,7 @@ internal class SourceBodyViewModel(
     private val source: NetworkRepository,
     private val transactionId: String,
     private val isRequest: Boolean,
-    backgroundDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    backgroundDispatcher: CoroutineDispatcher = PeeknikoDispatchers.Default,
 ) : ViewModel() {
 
     private val isPrettyPrintEnabled = MutableStateFlow(true)
@@ -52,12 +52,12 @@ internal class SourceBodyViewModel(
         }
 
         val path = when {
-            isRequest -> source.requestBodyFilePath(transactionId)
-            else -> source.responseBodyFilePath(transactionId)
+            isRequest -> source.requestBodyPath(transactionId)
+            else -> source.responseBodyPath(transactionId)
         } ?: return State(isLoading = false)
 
         if (contentType != null && contentType.isRasterImageContentType()) {
-            return State(isLoading = false, content = Content.Image(filePath = path))
+            return State(isLoading = false, content = Content.Image(path = path))
         }
 
         val syntax = contentType.toBodySyntax()
@@ -69,7 +69,7 @@ internal class SourceBodyViewModel(
         return State(
             isLoading = false,
             content = Content.Source(
-                filePath = path,
+                path = path,
                 syntax = syntax,
                 prettyPrint = prettyPrintState == PrettyPrintState.Enabled,
                 charset = contentType.charset(),
@@ -91,7 +91,7 @@ internal class SourceBodyViewModel(
 
     internal sealed interface Content {
         data class Source(
-            val filePath: String,
+            val path: String,
             val syntax: BodySyntax,
             val prettyPrint: Boolean,
             val charset: String?,
@@ -99,6 +99,6 @@ internal class SourceBodyViewModel(
 
         data class Error(val text: String) : Content
 
-        data class Image(val filePath: String) : Content
+        data class Image(val path: String) : Content
     }
 }

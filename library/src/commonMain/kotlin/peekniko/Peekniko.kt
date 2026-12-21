@@ -2,12 +2,14 @@ package peekniko
 
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
+import kotlinx.io.RawSource
 import peekniko.internal.bodyrenderer.*
 import peekniko.internal.clipboard.createClipboard
 import peekniko.internal.export.ClipboardExporter
 import peekniko.internal.export.CurlClipboardExporter
 import peekniko.internal.export.TextClipboardExporter
 import peekniko.internal.formatting.ReadableTimeFormatter
+import peekniko.internal.io.FileStore
 import peekniko.internal.notifications.Notifications
 import peekniko.internal.notifications.RepositoryNotificationObserver
 import peekniko.internal.notifications.createNotifications
@@ -105,4 +107,18 @@ public object Peekniko {
             transactionId = transactionId,
             isRequest = isRequest,
         )
+
+    internal fun createBodyReader(content: SourceBodyViewModel.Content.Source, darkTheme: Boolean): ChunkReader =
+        StreamingBodyReader(
+            openSource = { fileStore.source(content.path) },
+            charset = content.charset,
+            syntax = content.syntax,
+            prettyPrint = content.prettyPrint,
+            theme = if (darkTheme) BodyRendererTheme.Dark else BodyRendererTheme.Light,
+        )
+
+    internal fun openBody(path: String): RawSource = fileStore.source(path)
 }
+
+// A single instance: the views open the body file paths from it, and another MemoryFileStore would be empty.
+internal expect val Peekniko.fileStore: FileStore

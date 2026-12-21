@@ -1,5 +1,7 @@
 package peekniko.internal.io
 
+import kotlinx.io.RawSource
+
 internal interface FileStore {
 
     fun write(path: String, bytes: ByteArray)
@@ -13,6 +15,8 @@ internal interface FileStore {
     fun delete(path: String)
 
     fun absolutePath(path: String): String?
+
+    fun source(path: String): RawSource
 
     fun <T> withLock(block: () -> T): T
 }

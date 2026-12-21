@@ -5,6 +5,9 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import androidx.startup.Initializer
+import kotlinx.io.files.Path
+import peekniko.internal.io.FileStore
+import peekniko.internal.io.SystemFileStore
 import peekniko.ui.networkcalls.PeeknikoActivity
 
 @Volatile
@@ -30,3 +33,10 @@ public fun Peekniko.open(context: Context) {
     if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     context.startActivity(intent)
 }
+
+private val systemFileStore: FileStore by lazy {
+    SystemFileStore(Path(Peekniko.context.noBackupFilesDir.path, DEFAULT_DIRECTORY))
+}
+
+internal actual val Peekniko.fileStore: FileStore
+    get() = systemFileStore

@@ -3,15 +3,13 @@ package peekniko.internal.bodyrenderer
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import kotlinx.io.Buffer
+import kotlinx.io.files.FileNotFoundException
 import peekniko.bbText
 import peekniko.internal.http.BodySyntax
-import java.io.File
-import java.io.FileNotFoundException
+import peekniko.internal.io.MemoryFileStore
 
 internal class StreamingBodyReaderTest : FunSpec({
-
-    fun tempFile(bytes: ByteArray): String =
-        File.createTempFile("peekniko-body", ".bin").apply { deleteOnExit(); writeBytes(bytes) }.path
 
     fun reader(
         payload: ByteArray,
@@ -21,7 +19,7 @@ internal class StreamingBodyReaderTest : FunSpec({
         tokensPerChunk: Int = 600,
         charsPerChunk: Int = 8 * 1024,
     ) = StreamingBodyReader(
-        filePath = tempFile(payload),
+        openSource = { Buffer().apply { write(payload) } },
         charset = charset,
         syntax = syntax,
         prettyPrint = prettyPrint,
@@ -39,9 +37,9 @@ internal class StreamingBodyReaderTest : FunSpec({
     test("streams a verbatim body in character chunks") {
         val payload = "line one\nline two\nthe quick brown fox jumps over the lazy dog\nend"
         val reader = reader(payload.encodeToByteArray(), BodySyntax.None, charsPerChunk = 7)
-        val produced = chunks(reader)
-        (produced.size > 1) shouldBe true
-        produced.joinToString("") { it.bbText.plainText() } shouldBe payload
+        val produced = chunks(reader).map { it.bbText.plainText() }
+        produced.dropLast(1).forEach { it.length shouldBe 7 }
+        produced.joinToString("") shouldBe payload
     }
 
     test("streams highlighted json across many token chunks without changing the text") {
@@ -85,7 +83,8 @@ internal class StreamingBodyReaderTest : FunSpec({
 
     test("decodes the body with the declared charset") {
         val payload = "café"
-        readAll(reader(payload.toByteArray(Charsets.ISO_8859_1), BodySyntax.None, charset = "ISO-8859-1")) shouldBe payload
+        val latin1 = ByteArray(payload.length) { payload[it].code.toByte() }
+        readAll(reader(latin1, BodySyntax.None, charset = "ISO-8859-1")) shouldBe payload
     }
 
     test("falls back to UTF-8 for an unknown charset") {
@@ -106,8 +105,13 @@ internal class StreamingBodyReaderTest : FunSpec({
     }
 
     test("fails to read a body file that no longer exists") {
-        val missing = File.createTempFile("peekniko-body", ".bin").apply { delete() }.path
-        val reader = StreamingBodyReader(missing, null, BodySyntax.Json, prettyPrint = false, BodyRendererTheme.Light)
+        val reader = StreamingBodyReader(
+            openSource = { MemoryFileStore().source("missing") },
+            charset = null,
+            syntax = BodySyntax.Json,
+            prettyPrint = false,
+            theme = BodyRendererTheme.Light,
+        )
         shouldThrow<FileNotFoundException> { reader.next() }
     }
 })

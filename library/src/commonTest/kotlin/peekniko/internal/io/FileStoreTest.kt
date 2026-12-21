@@ -6,7 +6,9 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import kotlinx.io.IOException
+import kotlinx.io.buffered
 import kotlinx.io.files.FileNotFoundException
+import kotlinx.io.readByteArray
 
 internal fun FunSpec.fileStoreTests(createStore: () -> FileStore) {
     lateinit var store: FileStore
@@ -83,6 +85,31 @@ internal fun FunSpec.fileStoreTests(createStore: () -> FileStore) {
 
             store.list("a") shouldContainExactly listOf("b")
             store.size("a") shouldBe null
+        }
+    }
+
+    context("source") {
+        test("streams the whole file") {
+            store.write("folder/file", byteArrayOf(1, 2, 3))
+
+            store.source("folder/file").buffered().use { it.readByteArray() }.toList() shouldContainExactly
+                listOf(1, 2, 3)
+        }
+
+        test("keeps streaming what it opened when the file is then replaced") {
+            store.write("file", byteArrayOf(1, 2, 3))
+            val source = store.source("file").buffered()
+            store.write("file", byteArrayOf(9))
+
+            source.use { it.readByteArray() }.toList() shouldContainExactly listOf(1, 2, 3)
+        }
+
+        test("fails for a missing file") {
+            shouldThrow<FileNotFoundException> { store.source("missing").buffered().use { it.readByteArray() } }
+        }
+
+        test("rejects an invalid path") {
+            shouldThrow<IllegalArgumentException> { store.source("../escape") }
         }
     }
 

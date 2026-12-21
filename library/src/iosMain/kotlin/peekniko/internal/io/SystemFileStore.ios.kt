@@ -1,6 +1,7 @@
 package peekniko.internal.io
 
 import kotlinx.io.IOException
+import kotlinx.io.RawSource
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import platform.posix.EINTR
@@ -15,6 +16,7 @@ import platform.posix.errno
 import platform.posix.flock
 import platform.posix.mkdir
 import platform.posix.open
+
 
 internal actual fun <T> Path.withFileLock(block: () -> T): T {
     val descriptor = open(toString(), O_RDWR or O_CREAT, S_IRUSR or S_IWUSR)
@@ -54,3 +56,5 @@ private fun createFolder(path: String) {
 }
 
 private const val FOLDER_MODE: UShort = 0x1EDu
+
+internal actual fun Path.openSource(): RawSource = SystemFileSystem.source(this)

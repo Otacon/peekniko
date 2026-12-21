@@ -30,8 +30,8 @@ internal class SourceBodyViewModelTest : FunSpec({
         val transaction = MutableSharedFlow<NetworkCall?>(replay = 1)
         val source = mock<NetworkRepository> {
             every { observeMetadata(any()) } returns transaction
-            every { requestBodyFilePath(any()) } returns requestPath
-            every { responseBodyFilePath(any()) } returns responsePath
+            every { requestBodyPath(any()) } returns requestPath
+            every { responseBodyPath(any()) } returns responsePath
         }
         withViewModel(
             createViewModel = { backgroundDispatcher ->
@@ -94,7 +94,7 @@ internal class SourceBodyViewModelTest : FunSpec({
         withFixture(isRequest = false, responsePath = "/image") { transaction ->
             loadedState(transaction, responseCall("image/png")) shouldBe SourceBodyViewModel.State(
                 isLoading = false,
-                content = SourceBodyViewModel.Content.Image(filePath = "/image"),
+                content = SourceBodyViewModel.Content.Image(path = "/image"),
             )
         }
     }
@@ -104,7 +104,7 @@ internal class SourceBodyViewModelTest : FunSpec({
             loadedState(transaction, responseCall("text/plain; charset=ISO-8859-1")) shouldBe SourceBodyViewModel.State(
                 isLoading = false,
                 content = SourceBodyViewModel.Content.Source(
-                    filePath = "/text",
+                    path = "/text",
                     syntax = BodySyntax.None,
                     prettyPrint = false,
                     charset = "ISO-8859-1",
@@ -117,7 +117,7 @@ internal class SourceBodyViewModelTest : FunSpec({
     test("exposes a body without a content type as plain source") {
         withFixture(isRequest = false, responsePath = "/raw") { transaction ->
             loadedState(transaction, responseCall(null)).content shouldBe SourceBodyViewModel.Content.Source(
-                filePath = "/raw",
+                path = "/raw",
                 syntax = BodySyntax.None,
                 prettyPrint = false,
                 charset = null,

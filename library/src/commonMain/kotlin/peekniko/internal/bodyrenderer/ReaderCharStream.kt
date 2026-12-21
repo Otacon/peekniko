@@ -3,10 +3,9 @@ package peekniko.internal.bodyrenderer
 import org.antlr.v4.kotlinruntime.CharStream
 import org.antlr.v4.kotlinruntime.IntStream
 import org.antlr.v4.kotlinruntime.misc.Interval
-import java.io.Reader
 
 internal class ReaderCharStream(
-    private val reader: Reader,
+    private val input: CharInput,
     blockSize: Int = 8 * 1024,
     private val trimThreshold: Int = 8 * 1024,
 ) : CharStream, CharSource {
@@ -22,7 +21,7 @@ internal class ReaderCharStream(
 
     private fun fillPast(absIndex: Int) {
         while (!endOfInput && base + buffer.length <= absIndex) {
-            val read = reader.read(block)
+            val read = input.read(block)
             if (read < 0) {
                 endOfInput = true
             } else if (read > 0) {
@@ -90,7 +89,7 @@ internal class ReaderCharStream(
     fun dropBefore(absIndex: Int) {
         val target = absIndex.coerceIn(base, position)
         if (target - base >= trimThreshold) {
-            buffer.delete(0, target - base)
+            buffer.deleteRange(0, target - base)
             base = target
         }
     }

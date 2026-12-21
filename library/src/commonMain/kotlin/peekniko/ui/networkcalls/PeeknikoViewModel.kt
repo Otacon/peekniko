@@ -3,6 +3,7 @@ package peekniko.ui.networkcalls
 import peekniko.NetworkCallSummary
 import peekniko.NetworkMethod
 import peekniko.NetworkRepository
+import peekniko.internal.coroutines.PeeknikoDispatchers
 import peekniko.pathAndQueryParams
 import peekniko.internal.formatting.formatPayloadSize
 import peekniko.internal.formatting.toReadableTime
@@ -16,11 +17,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 
 internal class PeeknikoViewModel(
     private val networkRepository: NetworkRepository,
-    backgroundDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    backgroundDispatcher: CoroutineDispatcher = PeeknikoDispatchers.Default,
 ) : ViewModel() {
 
     private val methodFilter = MutableStateFlow<NetworkMethod?>(null)

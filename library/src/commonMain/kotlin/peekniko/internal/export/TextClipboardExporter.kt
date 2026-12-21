@@ -1,7 +1,6 @@
 package peekniko.internal.export
 
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import peekniko.NetworkCall
 import peekniko.NetworkHeader
@@ -9,6 +8,7 @@ import peekniko.NetworkResponse
 import peekniko.fullUrl
 import peekniko.internal.bodyrenderer.BodyRenderer
 import peekniko.internal.clipboard.Clipboard
+import peekniko.internal.coroutines.PeeknikoDispatchers
 import peekniko.internal.formatting.TimeFormatter
 import peekniko.internal.formatting.formatPayloadSize
 import peekniko.internal.http.contentType
@@ -19,7 +19,7 @@ internal class TextClipboardExporter(
     private val clipboard: Clipboard,
     private val bodyRenderer: BodyRenderer,
     private val timeFormatter: TimeFormatter,
-    private val backgroundDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val backgroundDispatcher: CoroutineDispatcher = PeeknikoDispatchers.Default,
 ) : ClipboardExporter {
 
     override suspend fun export(call: NetworkCall) {

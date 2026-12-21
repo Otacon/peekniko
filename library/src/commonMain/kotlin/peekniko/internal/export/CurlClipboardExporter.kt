@@ -1,7 +1,6 @@
 package peekniko.internal.export
 
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import peekniko.NetworkCall
 import peekniko.NetworkHeader
@@ -9,11 +8,12 @@ import peekniko.NetworkMethod
 import peekniko.NetworkRequest
 import peekniko.fullUrl
 import peekniko.internal.clipboard.Clipboard
+import peekniko.internal.coroutines.PeeknikoDispatchers
 import peekniko.internal.http.contentType
 
 internal class CurlClipboardExporter(
     private val clipboard: Clipboard,
-    private val backgroundDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val backgroundDispatcher: CoroutineDispatcher = PeeknikoDispatchers.Default,
 ) : ClipboardExporter {
 
     override suspend fun export(call: NetworkCall) {

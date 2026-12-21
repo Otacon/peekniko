@@ -14,17 +14,18 @@ import android.widget.ImageView
 import androidx.core.os.BundleCompat
 import androidx.core.view.isVisible
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import peekniko.internal.bodyrenderer.BodyRendererTheme
+import kotlinx.io.asInputStream
+import kotlinx.io.buffered
+import peekniko.Peekniko
 import peekniko.internal.bodyrenderer.ChunkReader
 import peekniko.internal.bodyrenderer.SpannedText
-import peekniko.internal.bodyrenderer.StreamingBodyReader
 import peekniko.internal.bodyrenderer.platformText
+import peekniko.internal.coroutines.PeeknikoDispatchers
 import peekniko.library.R
 import peekniko.ui.details.SourceBodyViewModel.Content
 
@@ -66,9 +67,9 @@ internal class SourceBodyView @JvmOverloads constructor(
         controller.stream(content)
     }
 
-    fun renderImage(filePath: String) {
+    fun renderImage(path: String) {
         controller.stop()
-        pendingImagePath = filePath
+        pendingImagePath = path
         decodePendingImage()
     }
 
@@ -115,7 +116,7 @@ internal class SourceBodyView @JvmOverloads constructor(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).also { scope = it }
+        val scope = CoroutineScope(SupervisorJob() + PeeknikoDispatchers.Main.immediate).also { scope = it }
         if (controller.isBound) restoreOffset = maxOf(restoreOffset, firstVisibleOffset())
         controller.attach(scope)
         decodePendingImage()
@@ -159,7 +160,7 @@ internal class SourceBodyView @JvmOverloads constructor(
         val scope = scope ?: return
         imageJob?.cancel()
         imageJob = scope.launch {
-            val bitmap = withContext(Dispatchers.IO) { decodeBitmap(path) }
+            val bitmap = withContext(PeeknikoDispatchers.IO) { decodeBitmap(path) }
             pendingImagePath = null
             if (bitmap != null) showBitmap(bitmap) else showImageError()
         }
@@ -220,18 +221,11 @@ internal class SourceBodyView @JvmOverloads constructor(
         return layout.getLineStart(layout.getLineForVertical(scrollView.scrollY - textView.top))
     }
 
-    private fun openReader(content: Content.Source): ChunkReader = StreamingBodyReader(
-        filePath = content.filePath,
-        charset = content.charset,
-        syntax = content.syntax,
-        prettyPrint = content.prettyPrint,
-        theme = theme(),
-    )
+    private fun openReader(content: Content.Source): ChunkReader =
+        Peekniko.createBodyReader(content, darkTheme = isNightMode())
 
-    private fun theme(): BodyRendererTheme {
-        val nightMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        return if (nightMode == Configuration.UI_MODE_NIGHT_YES) BodyRendererTheme.Dark else BodyRendererTheme.Light
-    }
+    private fun isNightMode(): Boolean =
+        resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
     private companion object {
         const val PRELOAD_VIEWPORTS = 3
@@ -241,8 +235,8 @@ internal class SourceBodyView @JvmOverloads constructor(
     }
 }
 
-private fun decodeBitmap(filePath: String): Bitmap? = try {
-    BitmapFactory.decodeFile(filePath)
+private fun decodeBitmap(path: String): Bitmap? = try {
+    Peekniko.openBody(path).buffered().asInputStream().use(BitmapFactory::decodeStream)
 } catch (_: Exception) {
     null
 }
