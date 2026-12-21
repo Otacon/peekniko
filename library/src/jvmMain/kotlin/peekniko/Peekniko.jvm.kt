@@ -13,5 +13,5 @@ private val systemFileStore: FileStore by lazy {
     SystemFileStore(Path(System.getProperty("user.home"), ".cache", DEFAULT_DIRECTORY))
 }
 
-internal actual val Peekniko.fileSystemStore: FileStore
+internal actual val Peekniko.fileStore: FileStore
     get() = systemFileStore

@@ -12,55 +12,63 @@ internal expect fun openCharInput(source: RawSource, charset: String?): CharInpu
 internal class DecodingCharInput(
     private val source: Source,
     charset: String?,
-    blockSize: Int = 8 * 1024,
+    private val blockSize: Int = 8 * 1024,
 ) : CharInput {
 
-    private val block = ByteArray(blockSize)
-
     private val singleByte = charset?.lowercase()?.replace("_", "-") in SINGLE_BYTE_CHARSETS
-    private var pending: ByteArray = ByteArray(0)
-    private var decoded: String = ""
+
+    // Room after the block for a UTF-8 sequence cut by its end, carried over to the start of the next block.
+    private val block = ByteArray(blockSize + MAX_INCOMPLETE_UTF8_BYTES)
+    private var carried = 0
+    private var decoded = ""
     private var decodedIndex = 0
     private var endOfInput = false
 
-    override fun read(buffer: CharArray): Int {
-        if (buffer.isEmpty()) return 0
-        while (decodedIndex >= decoded.length) {
-            if (endOfInput) return -1
-            decoded = decodeNextBlock()
-            decodedIndex = 0
-        }
-        val count = minOf(buffer.size, decoded.length - decodedIndex)
-        for (offset in 0 until count) buffer[offset] = decoded[decodedIndex + offset]
-        decodedIndex += count
-        return count
+    override fun read(buffer: CharArray): Int = when {
+        buffer.isEmpty() -> 0
+        singleByte -> readSingleBytes(buffer)
+        else -> readUtf8(buffer)
     }
 
     override fun close() {
         source.close()
     }
 
-    private fun decodeNextBlock(): String {
-        val count = source.readAtMostTo(block, 0, block.size)
-        if (count < 0) endOfInput = true
-        val read = if (count > 0) block.copyOf(count) else ByteArray(0)
-        val bytes = if (pending.isEmpty()) read else pending + read
-        if (singleByte) {
-            pending = ByteArray(0)
-            return CharArray(bytes.size) { (bytes[it].toInt() and 0xFF).toChar() }.concatToString()
+    private fun readSingleBytes(buffer: CharArray): Int {
+        val count = source.readAtMostTo(block, 0, minOf(buffer.size, blockSize))
+        for (index in 0 until count) buffer[index] = (block[index].toInt() and 0xFF).toChar()
+        return count
+    }
+
+    private fun readUtf8(buffer: CharArray): Int {
+        while (decodedIndex >= decoded.length) {
+            if (endOfInput) return -1
+            decodeNextBlock()
         }
-        val end = if (endOfInput) bytes.size else completeUtf8Prefix(bytes)
-        pending = bytes.copyOfRange(end, bytes.size)
-        return bytes.decodeToString(0, end)
+        val count = minOf(buffer.size, decoded.length - decodedIndex)
+        decoded.toCharArray(buffer, destinationOffset = 0, startIndex = decodedIndex, endIndex = decodedIndex + count)
+        decodedIndex += count
+        return count
+    }
+
+    private fun decodeNextBlock() {
+        val read = source.readAtMostTo(block, carried, carried + blockSize)
+        val size = carried + maxOf(read, 0)
+        endOfInput = read < 0
+        val end = if (endOfInput) size else completeUtf8Prefix(block, size)
+        decoded = block.decodeToString(0, end)
+        decodedIndex = 0
+        carried = size - end
+        block.copyInto(block, destinationOffset = 0, startIndex = end, endIndex = size)
     }
 
     private companion object {
+        const val MAX_INCOMPLETE_UTF8_BYTES = 3
         val SINGLE_BYTE_CHARSETS = setOf("iso-8859-1", "latin1", "us-ascii", "ascii")
     }
 }
 
-internal fun completeUtf8Prefix(bytes: ByteArray): Int {
-    val size = bytes.size
+internal fun completeUtf8Prefix(bytes: ByteArray, size: Int = bytes.size): Int {
     var lead = size - 1
     while (lead >= 0 && lead > size - 4 && bytes[lead].toInt() and 0xC0 == 0x80) lead--
     if (lead < 0) return size

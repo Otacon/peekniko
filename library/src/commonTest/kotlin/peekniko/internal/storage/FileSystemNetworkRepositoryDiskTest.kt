@@ -41,8 +41,8 @@ internal class FileSystemNetworkRepositoryDiskTest : FunSpec(spec@{
         repository.insert("call", sampleRequest(body = "request".encodeToByteArray())).await()
         repository.insert("call", sampleResponse(body = "response".encodeToByteArray())).await()
 
-        val requestPath = repository.requestBodyFilePath("call")!!
-        val responsePath = repository.responseBodyFilePath("call")!!
+        val requestPath = repository.requestBodyPath("call")!!
+        val responsePath = repository.responseBodyPath("call")!!
 
         requestPath shouldNotBe responsePath
         store.read(requestPath).decodeToString() shouldBe "request"
@@ -50,7 +50,7 @@ internal class FileSystemNetworkRepositoryDiskTest : FunSpec(spec@{
     }
 
     test("has no body file path for an unknown call") {
-        SystemFileStore(root).repository().requestBodyFilePath("ghost") shouldBe null
+        SystemFileStore(root).repository().requestBodyPath("ghost") shouldBe null
     }
 
     test("has no body file path for a missing or empty body") {
@@ -58,8 +58,8 @@ internal class FileSystemNetworkRepositoryDiskTest : FunSpec(spec@{
         repository.insert("call", sampleRequest(body = ByteArray(0))).await()
         repository.insert("call", sampleResponse(body = null)).await()
 
-        repository.requestBodyFilePath("call") shouldBe null
-        repository.responseBodyFilePath("call") shouldBe null
+        repository.requestBodyPath("call") shouldBe null
+        repository.responseBodyPath("call") shouldBe null
     }
 })
 

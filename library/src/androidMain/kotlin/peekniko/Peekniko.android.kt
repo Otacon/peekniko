@@ -38,5 +38,5 @@ private val systemFileStore: FileStore by lazy {
     SystemFileStore(Path(Peekniko.context.noBackupFilesDir.path, DEFAULT_DIRECTORY))
 }
 
-internal actual val Peekniko.fileSystemStore: FileStore
+internal actual val Peekniko.fileStore: FileStore
     get() = systemFileStore

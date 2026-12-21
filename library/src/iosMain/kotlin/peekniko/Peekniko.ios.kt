@@ -55,5 +55,5 @@ private val systemFileStore: FileStore by lazy {
     SystemFileStore(Path(root))
 }
 
-internal actual val Peekniko.fileSystemStore: FileStore
+internal actual val Peekniko.fileStore: FileStore
     get() = systemFileStore

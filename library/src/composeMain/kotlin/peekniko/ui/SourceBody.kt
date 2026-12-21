@@ -37,10 +37,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.io.buffered
 import kotlinx.io.readByteArray
 import peekniko.Peekniko
-import peekniko.fileSystemStore
-import peekniko.internal.bodyrenderer.BodyRendererTheme
 import peekniko.internal.bodyrenderer.SpannedText
-import peekniko.internal.bodyrenderer.StreamingBodyReader
 import peekniko.internal.bodyrenderer.toAnnotatedString
 import peekniko.internal.coroutines.PeeknikoDispatchers
 import peekniko.ui.details.SourceBodyController
@@ -48,21 +45,13 @@ import peekniko.ui.details.SourceBodyViewModel.Content
 
 @Composable
 internal fun SourceBodyText(content: Content.Source, darkTheme: Boolean, modifier: Modifier = Modifier) {
+    // Not rememberScrollState(): other content starts again from the top, as the Android view does.
     val scrollState = remember(content) { ScrollState(initial = 0) }
     val text = remember(content, darkTheme) { StreamedText() }
     val controller = remember(text) {
         SourceBodyController(
             display = text,
-            openReader = { source ->
-                StreamingBodyReader(
-                    fileStore = Peekniko.fileSystemStore,
-                    filePath = source.filePath,
-                    charset = source.charset,
-                    syntax = source.syntax,
-                    prettyPrint = source.prettyPrint,
-                    theme = if (darkTheme) BodyRendererTheme.Dark else BodyRendererTheme.Light,
-                )
-            },
+            openReader = { source -> Peekniko.createBodyReader(source, darkTheme) },
         )
     }
 
@@ -104,7 +93,7 @@ internal fun BodyMessage(message: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun ScrollableBody(
+private fun ScrollableBody(
     scrollState: ScrollState,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
@@ -132,10 +121,10 @@ internal fun ScrollableBody(
 }
 
 @Composable
-internal fun FileImage(filePath: String, contentDescription: String?, modifier: Modifier = Modifier) {
-    val bytes by produceState<ByteArray?>(null, filePath) {
-        value = withContext(PeeknikoDispatchers.Default) {
-            runCatching { Peekniko.fileSystemStore.source(filePath).buffered().use { it.readByteArray() } }
+internal fun FileImage(path: String, contentDescription: String?, modifier: Modifier = Modifier) {
+    val bytes by produceState<ByteArray?>(null, path) {
+        value = withContext(PeeknikoDispatchers.IO) {
+            runCatching { Peekniko.openBody(path).buffered().use { it.readByteArray() } }
                 .getOrDefault(ByteArray(0))
         }
     }

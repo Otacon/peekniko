@@ -84,7 +84,7 @@ internal class BodyFragment : FlowCollectionFragment(
             state.isLoading -> sourceBody.showLoading()
             else -> when (val content = state.content) {
                 is SourceBodyViewModel.Content.Source -> sourceBody.renderText(content)
-                is SourceBodyViewModel.Content.Image -> sourceBody.renderImage(content.filePath)
+                is SourceBodyViewModel.Content.Image -> sourceBody.renderImage(content.path)
                 is SourceBodyViewModel.Content.Error -> sourceBody.renderMessage(content.text)
                 null -> sourceBody.showEmpty()
             }

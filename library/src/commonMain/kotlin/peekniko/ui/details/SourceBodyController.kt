@@ -95,6 +95,7 @@ internal class SourceBodyController(
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
+            // A read can fail because the stream was replaced or stopped under it: that's no read error to show.
             currentCoroutineContext().ensureActive()
             completed = true
             display.showReadError()

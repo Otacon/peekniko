@@ -22,11 +22,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.io.asInputStream
 import kotlinx.io.buffered
 import peekniko.Peekniko
-import peekniko.fileSystemStore
-import peekniko.internal.bodyrenderer.BodyRendererTheme
 import peekniko.internal.bodyrenderer.ChunkReader
 import peekniko.internal.bodyrenderer.SpannedText
-import peekniko.internal.bodyrenderer.StreamingBodyReader
 import peekniko.internal.bodyrenderer.platformText
 import peekniko.internal.coroutines.PeeknikoDispatchers
 import peekniko.library.R
@@ -70,9 +67,9 @@ internal class SourceBodyView @JvmOverloads constructor(
         controller.stream(content)
     }
 
-    fun renderImage(filePath: String) {
+    fun renderImage(path: String) {
         controller.stop()
-        pendingImagePath = filePath
+        pendingImagePath = path
         decodePendingImage()
     }
 
@@ -224,19 +221,11 @@ internal class SourceBodyView @JvmOverloads constructor(
         return layout.getLineStart(layout.getLineForVertical(scrollView.scrollY - textView.top))
     }
 
-    private fun openReader(content: Content.Source): ChunkReader = StreamingBodyReader(
-        fileStore = Peekniko.fileSystemStore,
-        filePath = content.filePath,
-        charset = content.charset,
-        syntax = content.syntax,
-        prettyPrint = content.prettyPrint,
-        theme = theme(),
-    )
+    private fun openReader(content: Content.Source): ChunkReader =
+        Peekniko.createBodyReader(content, darkTheme = isNightMode())
 
-    private fun theme(): BodyRendererTheme {
-        val nightMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        return if (nightMode == Configuration.UI_MODE_NIGHT_YES) BodyRendererTheme.Dark else BodyRendererTheme.Light
-    }
+    private fun isNightMode(): Boolean =
+        resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
     private companion object {
         const val PRELOAD_VIEWPORTS = 3
@@ -246,8 +235,8 @@ internal class SourceBodyView @JvmOverloads constructor(
     }
 }
 
-private fun decodeBitmap(filePath: String): Bitmap? = try {
-    Peekniko.fileSystemStore.source(filePath).buffered().asInputStream().use(BitmapFactory::decodeStream)
+private fun decodeBitmap(path: String): Bitmap? = try {
+    Peekniko.openBody(path).buffered().asInputStream().use(BitmapFactory::decodeStream)
 } catch (_: Exception) {
     null
 }

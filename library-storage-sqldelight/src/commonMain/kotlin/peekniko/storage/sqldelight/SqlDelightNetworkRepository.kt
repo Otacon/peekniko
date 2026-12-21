@@ -71,10 +71,10 @@ internal class SqlDelightNetworkRepository(
     override fun observeMetadata(id: String): Flow<NetworkCall?> =
         throw UnsupportedOperationException("SqlDelight storage does not support metadata-only observation")
 
-    override fun requestBodyFilePath(id: String): String =
+    override fun requestBodyPath(id: String): String =
         throw UnsupportedOperationException("SqlDelight storage is not disk-backed")
 
-    override fun responseBodyFilePath(id: String): String =
+    override fun responseBodyPath(id: String): String =
         throw UnsupportedOperationException("SqlDelight storage is not disk-backed")
 
     override fun insert(id: String, request: NetworkRequest): Deferred<Boolean> {

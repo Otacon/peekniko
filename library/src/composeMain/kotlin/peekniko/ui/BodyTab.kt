@@ -35,7 +35,7 @@ internal fun BodyTab(callId: String, isRequest: Boolean, modifier: Modifier = Mo
     }
     when (val content = state.content) {
         is SourceBodyViewModel.Content.Source -> SourceBodyText(content, darkTheme = isSystemInDarkTheme(), modifier)
-        is SourceBodyViewModel.Content.Image -> FileImage(content.filePath, contentDescription = "Body image", modifier)
+        is SourceBodyViewModel.Content.Image -> FileImage(content.path, contentDescription = "Body image", modifier)
         is SourceBodyViewModel.Content.Error -> BodyMessage(content.text, modifier)
         null -> Text("Empty body", modifier = modifier.fillMaxSize().padding(16.dp))
     }

@@ -10,7 +10,7 @@ import java.nio.charset.Charset
 internal actual fun openCharInput(source: RawSource, charset: String?): CharInput =
     InputStreamReader(source.buffered().asInputStream(), charset.toCharset()).asCharInput()
 
-internal fun Reader.asCharInput(): CharInput = object : CharInput {
+private fun Reader.asCharInput(): CharInput = object : CharInput {
     override fun read(buffer: CharArray): Int = this@asCharInput.read(buffer)
 
     override fun close() {

@@ -58,7 +58,7 @@ internal class SystemFileStore(
 
     override fun absolutePath(path: String): String = file(path).toString()
 
-    override fun source(path: String): RawSource = SystemFileSystem.source(file(path))
+    override fun source(path: String): RawSource = file(path).openSource()
 
     override fun <T> withLock(block: () -> T): T {
         root.createFolders()
@@ -87,5 +87,7 @@ private const val LOCK_FILE = ".lock"
 internal expect fun <T> Path.withFileLock(block: () -> T): T
 
 internal expect fun Path.replace(target: Path)
+
+internal expect fun Path.openSource(): RawSource
 
 internal expect fun Path.createFolders()

@@ -1,16 +1,15 @@
 package peekniko.internal.bodyrenderer
 
+import kotlinx.io.RawSource
 import org.antlr.v4.kotlinruntime.Token
 import peekniko.internal.http.BodySyntax
-import peekniko.internal.io.FileStore
 
 internal interface ChunkReader : AutoCloseable {
     fun next(): SpannedText?
 }
 
 internal class StreamingBodyReader(
-    private val fileStore: FileStore,
-    private val filePath: String,
+    private val openSource: () -> RawSource,
     private val charset: String?,
     private val syntax: BodySyntax,
     private val prettyPrint: Boolean,
@@ -30,7 +29,7 @@ internal class StreamingBodyReader(
     }
 
     private fun open(): Pipeline {
-        val reader = openCharInput(fileStore.source(filePath), charset)
+        val reader = openCharInput(openSource(), charset)
         val stream = ReaderCharStream(reader)
         val highlighter = syntax.highlighter(stream, prettyPrint, theme) ?: return Verbatim(reader, charsPerChunk)
         return Highlighted(reader, stream, highlighter, tokensPerChunk)
