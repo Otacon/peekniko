@@ -13,6 +13,7 @@ import peekniko.internal.notifications.RepositoryNotificationObserver
 import peekniko.internal.notifications.createNotifications
 import peekniko.ui.details.BodyViewModel
 import peekniko.ui.details.NetworkCallDetailViewModel
+import peekniko.ui.details.SourceBodyViewModel
 import peekniko.ui.details.SummaryViewModel
 
 public object Peekniko {
@@ -58,10 +59,6 @@ public object Peekniko {
         )
     }
 
-    internal val bodyRendererThemeProvider: BodyRendererThemeProvider by lazy { BodyRendererThemeProvider() }
-
-    internal val streamingBodyRendererFactory: StreamingBodyRendererFactory by lazy { StreamingBodyRendererFactory() }
-
     private val clipboard by lazy {
         createClipboard()
     }
@@ -96,8 +93,15 @@ public object Peekniko {
     internal fun createBodyViewModel(transactionId: String, isRequest: Boolean): BodyViewModel =
         BodyViewModel(
             repository = networkRepository,
-            themeProvider = bodyRendererThemeProvider,
+            themeProvider = BodyRendererThemeProvider(),
             bodyRenderer = bodyRenderer,
+            transactionId = transactionId,
+            isRequest = isRequest,
+        )
+
+    internal fun createSourceBodyViewModel(transactionId: String, isRequest: Boolean): SourceBodyViewModel =
+        SourceBodyViewModel(
+            source = networkRepository,
             transactionId = transactionId,
             isRequest = isRequest,
         )

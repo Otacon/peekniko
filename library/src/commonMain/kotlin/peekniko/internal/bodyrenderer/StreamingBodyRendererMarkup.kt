@@ -5,17 +5,14 @@ import peekniko.internal.json.generated.HTMLLexer
 import peekniko.internal.json.generated.XMLLexer
 
 internal class StreamingMarkupRenderer(
-    private val prettyPrint: Boolean,
-    private val theme: BodyRendererTheme,
+    prettyPrint: Boolean,
+    theme: BodyRendererTheme,
     private val kindOf: (Int) -> MarkupKind,
-) : StreamingBodyRenderer {
+) : StreamingBodyRenderer(prettyPrint, theme) {
 
     private var tagStart: Int? = null
     private var depth = 0
-    private var cursor = 0
     private var lastChar: Char? = null
-
-    override val retainFrom: Int get() = cursor
 
     override fun append(builder: SpannedTextBuilder, token: Token, source: CharSource) {
         val kind = kindOf(token.type)
@@ -32,22 +29,21 @@ internal class StreamingMarkupRenderer(
     }
 
     override fun finish(builder: SpannedTextBuilder, end: Int, source: CharSource): Boolean {
-        val openStart = tagStart
+        val unclosedTagStart = tagStart
         return when {
-            // A tag that opened but never closed before the body ended: the batch renderer emits it to the last
-            // character (see MarkupGrammar.tokenize), so do the same here instead of dropping it.
-            openStart != null -> {
-                emit(builder, MarkupToken(openStart, end - 1, MarkupKind.Tag), source)
+            unclosedTagStart != null -> {
+                emit(builder, MarkupToken(unclosedTagStart, end - 1, MarkupKind.Tag), source)
                 tagStart = null
                 true
             }
-            // Text/whitespace past the final token: the batch path appends it verbatim, uncoloured.
+
             end > cursor -> {
-                if (prettyPrint) appendPrettyText(builder, source.substring(cursor, end))
-                else appendRaw(builder, source.substring(cursor, end))
+                val trailing = source.substring(cursor, end)
+                if (prettyPrint) appendPrettyText(builder, trailing) else appendRaw(builder, trailing)
                 cursor = end
                 true
             }
+
             else -> false
         }
     }
@@ -61,7 +57,7 @@ internal class StreamingMarkupRenderer(
             if (text.isEmpty()) return
             if (markup.kind == MarkupKind.Tag && text.startsWith("</")) depth = (depth - 1).coerceAtLeast(0)
             if (lastChar != null && lastChar != '\n') appendRaw(builder, "\n")
-            if (depth > 0) appendRaw(builder, " ".repeat(depth * STREAMING_INDENT))
+            appendRaw(builder, indent(depth))
             appendPiece(builder, text, markup.kind)
             if (markup.kind == MarkupKind.Tag && isOpeningContainer(text)) depth++
         } else {
@@ -93,7 +89,7 @@ internal class StreamingMarkupRenderer(
             index++
         }
         if (index < end && (text[index] == '/' || text[index] == '?')) {
-            appendRaw(builder, text[index].toString(), theme.separator)
+            appendRaw(builder, text[index].asSeparator(), theme.separator)
             index++
         }
         val nameStart = index
@@ -103,12 +99,13 @@ internal class StreamingMarkupRenderer(
             val character = text[index]
             when {
                 character.isWhitespace() -> {
-                    appendRaw(builder, character.toString())
-                    index++
+                    val whitespaceStart = index
+                    while (index < end && text[index].isWhitespace()) index++
+                    appendRaw(builder, text.substring(whitespaceStart, index))
                 }
 
                 character == '>' || character == '/' || character == '?' || character == '=' -> {
-                    appendRaw(builder, character.toString(), theme.separator)
+                    appendRaw(builder, character.asSeparator(), theme.separator)
                     index++
                 }
 
@@ -141,6 +138,14 @@ internal class StreamingMarkupRenderer(
         val name = tag.drop(1).takeWhile { it.isLetterOrDigit() || it in "-:_" }.lowercase()
         return name !in VOID_ELEMENTS
     }
+}
+
+private fun Char.asSeparator(): String = when (this) {
+    '>' -> ">"
+    '/' -> "/"
+    '?' -> "?"
+    '=' -> "="
+    else -> toString()
 }
 
 private val VOID_ELEMENTS = setOf(

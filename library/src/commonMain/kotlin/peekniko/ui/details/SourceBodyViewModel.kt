@@ -2,25 +2,22 @@ package peekniko.ui.details
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.transformLatest
 import peekniko.NetworkCall
 import peekniko.NetworkRepository
 import peekniko.NetworkResponse
 import peekniko.internal.http.BodySyntax
+import peekniko.internal.http.charset
 import peekniko.internal.http.contentType
 import peekniko.internal.http.isRasterImageContentType
 import peekniko.internal.http.toBodySyntax
 import peekniko.internal.support.ViewModel
-import java.io.File
 
-@OptIn(ExperimentalCoroutinesApi::class)
 internal class SourceBodyViewModel(
     private val source: NetworkRepository,
     private val transactionId: String,
@@ -34,10 +31,7 @@ internal class SourceBodyViewModel(
         source.observeMetadata(transactionId),
         isPrettyPrintEnabled,
     ) { call, prettyPrintEnabled ->
-        call to prettyPrintEnabled
-    }.transformLatest { (call, prettyPrintEnabled) ->
-        emit(State(isLoading = true))
-        emit(resolve(call, prettyPrintEnabled))
+        resolve(call, prettyPrintEnabled)
     }.flowOn(backgroundDispatcher)
         .stateIn(scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = State())
 
@@ -57,41 +51,36 @@ internal class SourceBodyViewModel(
             }
         }
 
-        val path = if (isRequest) source.requestBodyFilePath(transactionId) else source.responseBodyFilePath(transactionId)
-        val size = path?.let { runCatching { File(it).length() }.getOrDefault(0L) } ?: 0L
-        if (path == null || size == 0L) return State(isLoading = false)
+        val path = when {
+            isRequest -> source.requestBodyFilePath(transactionId)
+            else -> source.responseBodyFilePath(transactionId)
+        } ?: return State(isLoading = false)
 
         if (contentType != null && contentType.isRasterImageContentType()) {
-            return State(
-                isLoading = false,
-                content = Content.Image(filePath = path, contentType = contentType),
-                prettyPrintState = PrettyPrintState.Unavailable,
-            )
+            return State(isLoading = false, content = Content.Image(filePath = path))
         }
 
         val syntax = contentType.toBodySyntax()
-        val supported = syntax != BodySyntax.None
+        val prettyPrintState = when {
+            syntax == BodySyntax.None -> PrettyPrintState.Unavailable
+            prettyPrintEnabled -> PrettyPrintState.Enabled
+            else -> PrettyPrintState.Disabled
+        }
         return State(
             isLoading = false,
             content = Content.Source(
                 filePath = path,
-                contentType = contentType,
                 syntax = syntax,
-                prettyPrintEnabled = supported && prettyPrintEnabled,
-                syntaxHighlightEnabled = supported,
+                prettyPrint = prettyPrintState == PrettyPrintState.Enabled,
+                charset = contentType.charset(),
             ),
-            prettyPrintState = when {
-                !supported -> PrettyPrintState.Unavailable
-                prettyPrintEnabled -> PrettyPrintState.Enabled
-                else -> PrettyPrintState.Disabled
-            },
+            prettyPrintState = prettyPrintState,
         )
     }
 
     private fun errorState(error: NetworkResponse.Error): State = State(
         isLoading = false,
         content = Content.Error("${error.exceptionMessage}\n${error.stackTrace}"),
-        prettyPrintState = PrettyPrintState.Unavailable,
     )
 
     internal data class State(
@@ -103,14 +92,13 @@ internal class SourceBodyViewModel(
     internal sealed interface Content {
         data class Source(
             val filePath: String,
-            val contentType: String?,
             val syntax: BodySyntax,
-            val prettyPrintEnabled: Boolean,
-            val syntaxHighlightEnabled: Boolean,
+            val prettyPrint: Boolean,
+            val charset: String?,
         ) : Content
 
         data class Error(val text: String) : Content
 
-        data class Image(val filePath: String, val contentType: String?) : Content
+        data class Image(val filePath: String) : Content
     }
 }

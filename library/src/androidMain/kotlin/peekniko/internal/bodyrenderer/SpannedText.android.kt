@@ -2,7 +2,6 @@ package peekniko.internal.bodyrenderer
 
 import android.text.SpannableStringBuilder
 import android.text.Spanned
-import android.text.SpannedString as AndroidSpannedString
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.graphics.Typeface
@@ -30,12 +29,12 @@ internal class SpannedTextBuilderDefault : SpannedTextBuilder {
         platformText.append(other.platformText)
     }
 
-    override fun build(): SpannedText = NativeSpannedText(AndroidSpannedString(platformText))
+    override fun build(): SpannedText = NativeSpannedText(platformText)
 }
 
-internal class NativeSpannedText(val platformText: AndroidSpannedString) : SpannedText
+internal class NativeSpannedText(val platformText: Spanned) : SpannedText
 
-internal val SpannedText.platformText: AndroidSpannedString
+internal val SpannedText.platformText: Spanned
     get() = (this as NativeSpannedText).platformText
 
 internal fun TextView.setSpannedText(text: SpannedText?) {

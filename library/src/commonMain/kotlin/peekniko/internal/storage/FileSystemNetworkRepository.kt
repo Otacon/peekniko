@@ -61,9 +61,13 @@ internal class FileSystemNetworkRepository(
         .flowOn(dispatcher)
         .conflate()
 
-    override fun requestBodyFilePath(id: String): String? = files.requestBodyFilePath(id)
+    override fun requestBodyFilePath(id: String): String? = loadedCalls().find(id)
+        ?.takeIf { (it.requestBodySize ?: 0) > 0 }
+        ?.let { files.requestBodyFilePath(id) }
 
-    override fun responseBodyFilePath(id: String): String? = files.responseBodyFilePath(id)
+    override fun responseBodyFilePath(id: String): String? = loadedCalls().find(id)
+        ?.takeIf { (it.responseBodySize ?: 0) > 0 }
+        ?.let { files.responseBodyFilePath(id) }
 
     override fun insert(id: String, request: NetworkRequest): Deferred<Boolean> {
         val body = request.body?.copyOf()

@@ -18,12 +18,12 @@ internal class StreamingFormUrlEncodedRendererTest : FunSpec({
 
         test("colours keys, values and the separators apart") {
             highlight("name=Ada&age=7") shouldBe
-                "[c=Light.key]name[/c][c=Light.separator]=[/c][c=Light.boolean]Ada[/c]" +
-                "[c=Light.separator]&[/c][c=Light.key]age[/c][c=Light.separator]=[/c][c=Light.boolean]7[/c]"
+                "[c=key]name[/c][c=separator]=[/c][c=attributeValue]Ada[/c]" +
+                "[c=separator]&[/c][c=key]age[/c][c=separator]=[/c][c=attributeValue]7[/c]"
         }
 
         test("colours a valueless field as a key") {
-            highlight("flag") shouldContain "[c=Light.key]flag[/c]"
+            highlight("flag") shouldContain "[c=key]flag[/c]"
         }
 
         test("flushes a trailing separator left after the final pair") {

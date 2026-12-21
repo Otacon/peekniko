@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <merge
         xmlns:android="http://schemas.android.com/apk/res/android"
-        xmlns:tools="http://schemas.android.com/tools">
+        xmlns:tools="http://schemas.android.com/tools"
+        tools:parentTag="android.widget.FrameLayout">
 
     <ProgressBar
         android:id="@+id/bodyProgress"
@@ -27,6 +28,7 @@
         android:layout_height="match_parent"
         android:scrollbars="vertical"
         android:fadeScrollbars="false"
+        android:saveEnabled="false"
         android:visibility="gone"
         tools:visibility="visible">
 
@@ -34,10 +36,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
 
-            <TextView
+            <peekniko.ui.details.SourceTextView
                 android:id="@+id/bodyText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:saveEnabled="false"
                 style="@style/Widget.Peekniko.HeaderSectionContent"
                 tools:text="{ 'Key': 'value' }"/>
 

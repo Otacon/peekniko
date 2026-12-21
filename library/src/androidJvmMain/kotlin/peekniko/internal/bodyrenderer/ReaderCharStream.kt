@@ -8,7 +8,8 @@ import java.io.Reader
 internal class ReaderCharStream(
     private val reader: Reader,
     blockSize: Int = 8 * 1024,
-) : CharStream {
+    private val trimThreshold: Int = 8 * 1024,
+) : CharStream, CharSource {
 
     private val buffer = StringBuilder()
     private val block = CharArray(blockSize)
@@ -30,7 +31,7 @@ internal class ReaderCharStream(
         }
     }
 
-    private fun charAt(absIndex: Int): Int {
+    private fun codeAt(absIndex: Int): Int {
         if (absIndex < base) return IntStream.EOF
         if (absIndex >= base + buffer.length) {
             fillPast(absIndex)
@@ -40,7 +41,7 @@ internal class ReaderCharStream(
     }
 
     override fun consume() {
-        check(charAt(position) != IntStream.EOF) { "cannot consume EOF" }
+        check(codeAt(position) != IntStream.EOF) { "cannot consume EOF" }
         position++
     }
 
@@ -50,9 +51,10 @@ internal class ReaderCharStream(
             i < 0 -> position + i
             else -> return 0
         }
-        return charAt(absIndex)
+        return codeAt(absIndex)
     }
 
+    // The lexer only marks to rewind within the token it is matching, which dropBefore never trims.
     override fun mark(): Int = -1
 
     override fun release(marker: Int) = Unit
@@ -69,9 +71,9 @@ internal class ReaderCharStream(
         return base + buffer.length
     }
 
-    override fun getText(interval: Interval): String = text(interval.a, interval.b + 1)
+    override fun getText(interval: Interval): String = substring(interval.a, interval.b + 1)
 
-    fun text(startInclusive: Int, endExclusive: Int): String {
+    override fun substring(startInclusive: Int, endExclusive: Int): String {
         if (endExclusive <= startInclusive) return ""
         fillPast(endExclusive - 1)
         val from = (startInclusive - base).coerceIn(0, buffer.length)
@@ -79,15 +81,17 @@ internal class ReaderCharStream(
         return buffer.substring(from, to)
     }
 
+    override fun charAt(index: Int): Char {
+        val code = codeAt(index)
+        check(code != IntStream.EOF) { "no character at $index" }
+        return code.toChar()
+    }
+
     fun dropBefore(absIndex: Int) {
         val target = absIndex.coerceIn(base, position)
-        if (target - base >= TRIM_THRESHOLD) {
+        if (target - base >= trimThreshold) {
             buffer.delete(0, target - base)
             base = target
         }
-    }
-
-    private companion object {
-        const val TRIM_THRESHOLD = 8 * 1024
     }
 }

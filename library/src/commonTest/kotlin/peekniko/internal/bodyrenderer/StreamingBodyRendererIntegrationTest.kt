@@ -10,25 +10,25 @@ internal class StreamingBodyRendererIntegrationTest : FunSpec({
     context("highlighting a whole body matches the batch renderer") {
         test("json") {
             val payload = """{"name":"Ada","age":7,"ok":true,"x":null,"pi":3.14,"list":[1,"two"]}"""
-            streamed(BodySyntax.Json, prettyPrint = false, payload) shouldBe
+            streamed(BodySyntax.Json, prettyPrint = false, payload, BodyRendererTheme.Light) shouldBe
                 BodyRendererJson().syntaxHighlight(BodyRendererTheme.Light, payload, "application/json").bbText
         }
 
         test("xml") {
             val payload = "<note id=\"1\"><to>Ada</to><!-- hi --><empty/></note>"
-            streamed(BodySyntax.Xml, prettyPrint = false, payload) shouldBe
+            streamed(BodySyntax.Xml, prettyPrint = false, payload, BodyRendererTheme.Light) shouldBe
                 BodyRendererXml().syntaxHighlight(BodyRendererTheme.Light, payload, "application/xml").bbText
         }
 
         test("html") {
             val payload = "<html><body class=\"c\"><p>Hello</p><br></body></html>"
-            streamed(BodySyntax.Html, prettyPrint = false, payload) shouldBe
+            streamed(BodySyntax.Html, prettyPrint = false, payload, BodyRendererTheme.Light) shouldBe
                 BodyRendererHtml().syntaxHighlight(BodyRendererTheme.Light, payload, "text/html").bbText
         }
 
         test("form url encoded") {
             val payload = "name=Ada+Lovelace&age=7&flag"
-            streamed(BodySyntax.FormUrlEncoded, prettyPrint = false, payload) shouldBe
+            streamed(BodySyntax.FormUrlEncoded, prettyPrint = false, payload, BodyRendererTheme.Light) shouldBe
                 BodyRendererFormUrlEncoded()
                     .syntaxHighlight(BodyRendererTheme.Light, payload, "application/x-www-form-urlencoded").bbText
         }
@@ -63,7 +63,7 @@ internal class StreamingBodyRendererIntegrationTest : FunSpec({
     context("a truncated body still matches the batch renderer once the tail is flushed") {
         test("xml whose final tag never closes") {
             val payload = "<note id=\"1\"><to>Ada</to><partial attr=\"x\""
-            streamed(BodySyntax.Xml, prettyPrint = false, payload) shouldBe
+            streamed(BodySyntax.Xml, prettyPrint = false, payload, BodyRendererTheme.Light) shouldBe
                 BodyRendererXml().syntaxHighlight(BodyRendererTheme.Light, payload, "application/xml").bbText
         }
     }

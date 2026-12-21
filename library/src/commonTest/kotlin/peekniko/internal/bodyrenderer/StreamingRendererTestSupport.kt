@@ -5,22 +5,29 @@ import org.antlr.v4.kotlinruntime.Token
 import peekniko.bbText
 import peekniko.internal.http.BodySyntax
 
-private val streamingFactory = StreamingBodyRendererFactory()
-
-internal fun streamed(syntax: BodySyntax, prettyPrint: Boolean, payload: String): String {
-    val renderer = checkNotNull(streamingFactory.renderer(syntax, prettyPrint, BodyRendererTheme.Light))
-    val lexer = checkNotNull(streamingFactory.lexer(syntax, StringCharStream(payload)))
-    val source = CharSource { start, end -> payload.substring(start, end) }
+internal fun streamed(
+    syntax: BodySyntax,
+    prettyPrint: Boolean,
+    payload: String,
+    theme: BodyRendererTheme = DistinctTheme,
+): String {
+    val highlighter = checkNotNull(syntax.highlighter(StringCharStream(payload), prettyPrint, theme))
+    val source = StringCharSource(payload)
     return spannedText {
         while (true) {
-            val token = lexer.nextToken()
+            val token = highlighter.lexer.nextToken()
             if (token.type == Token.EOF) {
-                renderer.finish(this, payload.length, source)
+                highlighter.renderer.finish(this, payload.length, source)
                 break
             }
-            renderer.append(this, token, source)
+            highlighter.renderer.append(this, token, source)
         }
     }.bbText
+}
+
+private class StringCharSource(private val text: String) : CharSource {
+    override fun substring(startInclusive: Int, endExclusive: Int): String = text.substring(startInclusive, endExclusive)
+    override fun charAt(index: Int): Char = text[index]
 }
 
 internal fun String.plainText(): String {

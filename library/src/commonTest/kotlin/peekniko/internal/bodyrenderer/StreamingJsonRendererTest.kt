@@ -18,23 +18,28 @@ internal class StreamingJsonRendererTest : FunSpec({
 
         test("colours the key and the key/value separator apart from the string value") {
             val out = highlight("""{"name":"Ada"}""")
-            out shouldContain "[c=Light.key]\"name\"[/c]"
-            out shouldContain "[c=Light.separator]:[/c]"
-            out shouldContain "[c=Light.string]\"Ada\"[/c]"
+            out shouldContain "[c=key]\"name\"[/c]"
+            out shouldContain "[c=separator]:[/c]"
+            out shouldContain "[c=string]\"Ada\"[/c]"
         }
 
-        test("colours integers, decimals and exponents as numeric values") {
-            val out = highlight("""{"i":7,"d":3.14,"e":1e9}""")
-            out shouldContain "[c=Light.integer]7[/c]"
-            out shouldContain "[c=Light.integer]3.14[/c]"
-            out shouldContain "[c=Light.integer]1e9[/c]"
+        test("colours integers apart from decimals and exponents") {
+            val out = highlight("""{"i":7,"d":3.14,"e":1e9,"E":2E3}""")
+            out shouldContain "[c=integer]7[/c]"
+            out shouldContain "[c=number]3.14[/c]"
+            out shouldContain "[c=number]1e9[/c]"
+            out shouldContain "[c=number]2E3[/c]"
         }
 
-        test("colours booleans and null as literals") {
+        test("colours booleans apart from null") {
             val out = highlight("""{"ok":true,"no":false,"x":null}""")
-            out shouldContain "[c=Light.boolean]true[/c]"
-            out shouldContain "[c=Light.boolean]false[/c]"
-            out shouldContain "[c=Light.boolean]null[/c]"
+            out shouldContain "[c=boolean]true[/c]"
+            out shouldContain "[c=boolean]false[/c]"
+            out shouldContain "[c=nullValue]null[/c]"
+        }
+
+        test("keeps the whitespace between a key and its colon uncoloured") {
+            highlight("""{"a" : 1}""") shouldContain "[c=key]\"a\"[/c] [c=separator]:[/c]"
         }
 
         test("flushes trailing whitespace left after the final token") {
@@ -72,6 +77,14 @@ internal class StreamingJsonRendererTest : FunSpec({
                   "a": []
                 }
             """.trimIndent()
+        }
+
+        test("tolerates unbalanced closing brackets") {
+            pretty("""{"a":1}}]""") shouldBe "{\n  \"a\": 1\n}\n}\n]"
+        }
+
+        test("leaves an unterminated document open") {
+            pretty("""{"a":[1""") shouldBe "{\n  \"a\": [\n    1"
         }
 
         test("reconstructs from tokens, dropping trailing whitespace rather than reflowing it") {

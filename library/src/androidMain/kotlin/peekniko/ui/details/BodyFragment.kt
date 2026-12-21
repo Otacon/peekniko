@@ -9,7 +9,6 @@ import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
 import androidx.lifecycle.Lifecycle
 import peekniko.Peekniko
-import peekniko.createSourceBodyViewModel
 import peekniko.internal.support.FlowCollectionFragment
 import peekniko.internal.support.viewById
 import peekniko.internal.support.viewModels
@@ -84,12 +83,7 @@ internal class BodyFragment : FlowCollectionFragment(
         when {
             state.isLoading -> sourceBody.showLoading()
             else -> when (val content = state.content) {
-                is SourceBodyViewModel.Content.Source -> sourceBody.renderText(
-                    filePath = content.filePath,
-                    contentType = content.contentType,
-                    prettyPrint = content.prettyPrintEnabled
-                )
-
+                is SourceBodyViewModel.Content.Source -> sourceBody.renderText(content)
                 is SourceBodyViewModel.Content.Image -> sourceBody.renderImage(content.filePath)
                 is SourceBodyViewModel.Content.Error -> sourceBody.renderMessage(content.text)
                 null -> sourceBody.showEmpty()

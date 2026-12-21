@@ -9,45 +9,57 @@ import peekniko.internal.json.generated.HTMLLexer
 import peekniko.internal.json.generated.JSONLexer
 import peekniko.internal.json.generated.XMLLexer
 
-internal const val STREAMING_INDENT = 2
-
-internal fun interface CharSource {
+internal interface CharSource {
     fun substring(startInclusive: Int, endExclusive: Int): String
+    fun charAt(index: Int): Char
 }
 
-internal interface StreamingBodyRenderer {
-    fun append(builder: SpannedTextBuilder, token: Token, source: CharSource)
+internal abstract class StreamingBodyRenderer(
+    protected val prettyPrint: Boolean,
+    protected val theme: BodyRendererTheme,
+) {
+    private val indents = mutableListOf("")
 
-    /**
-     * Flush anything left pending after the final token has been consumed — a dangling open tag that never saw its
-     * close, or trailing text/whitespace past the last token — so a truncated or padded body renders identically to
-     * the batch renderer. [end] is the exclusive end index of the whole input. Returns true if anything was appended.
-     */
-    fun finish(builder: SpannedTextBuilder, end: Int, source: CharSource): Boolean = false
+    protected var cursor = 0
 
-    val retainFrom: Int
-}
+    val retainFrom: Int get() = cursor
 
-internal class StreamingBodyRendererFactory {
+    abstract fun append(builder: SpannedTextBuilder, token: Token, source: CharSource)
 
-    fun lexer(syntax: BodySyntax, input: CharStream): Lexer? {
-        val lexer = when (syntax) {
-            BodySyntax.Json -> JSONLexer(input)
-            BodySyntax.Xml -> XMLLexer(input)
-            BodySyntax.Html -> HTMLLexer(input)
-            BodySyntax.FormUrlEncoded -> FormUrlEncodedLexer(input)
-            BodySyntax.None -> return null
-        }
-        lexer.removeErrorListeners()
-        return lexer
+    open fun finish(builder: SpannedTextBuilder, end: Int, source: CharSource): Boolean {
+        if (prettyPrint || end <= cursor) return false
+        appendVerbatim(builder, end, source)
+        return true
     }
 
-    fun renderer(syntax: BodySyntax, prettyPrint: Boolean, theme: BodyRendererTheme): StreamingBodyRenderer? =
-        when (syntax) {
-            BodySyntax.Json -> StreamingJsonRenderer(prettyPrint, theme)
-            BodySyntax.Xml -> StreamingMarkupRenderer(prettyPrint, theme, XmlMarkupKind)
-            BodySyntax.Html -> StreamingMarkupRenderer(prettyPrint, theme, HtmlMarkupKind)
-            BodySyntax.FormUrlEncoded -> StreamingFormUrlEncodedRenderer(prettyPrint, theme)
-            BodySyntax.None -> null
-        }
+    protected fun appendVerbatim(builder: SpannedTextBuilder, end: Int, source: CharSource) {
+        if (end > cursor) builder.append(source.substring(cursor, end))
+    }
+
+    protected fun indent(depth: Int): String {
+        while (indents.size <= depth) indents.add(" ".repeat(indents.size * INDENT))
+        return indents[depth]
+    }
+
+    private companion object {
+        const val INDENT = 2
+    }
+}
+
+internal class SyntaxHighlighter(val lexer: Lexer, val renderer: StreamingBodyRenderer)
+
+internal fun BodySyntax.highlighter(
+    input: CharStream,
+    prettyPrint: Boolean,
+    theme: BodyRendererTheme,
+): SyntaxHighlighter? {
+    val (lexer, renderer) = when (this) {
+        BodySyntax.Json -> JSONLexer(input) to StreamingJsonRenderer(prettyPrint, theme)
+        BodySyntax.Xml -> XMLLexer(input) to StreamingMarkupRenderer(prettyPrint, theme, XmlMarkupKind)
+        BodySyntax.Html -> HTMLLexer(input) to StreamingMarkupRenderer(prettyPrint, theme, HtmlMarkupKind)
+        BodySyntax.FormUrlEncoded -> FormUrlEncodedLexer(input) to StreamingFormUrlEncodedRenderer(prettyPrint, theme)
+        BodySyntax.None -> return null
+    }
+    lexer.removeErrorListeners()
+    return SyntaxHighlighter(lexer, renderer)
 }

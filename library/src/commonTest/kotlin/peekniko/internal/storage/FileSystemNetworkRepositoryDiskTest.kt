@@ -48,9 +48,17 @@ internal class FileSystemNetworkRepositoryDiskTest : FunSpec(spec@{
         SystemFileSystem.metadataOrNull(Path(responsePath))?.size shouldBe "response".length.toLong()
     }
 
-    test("a body file path is a derived path even when nothing is stored for the id") {
-        // The path is a pure derivation from id + side; the file need not exist (see FileStore.absolutePath).
-        SystemFileStore(root).repository().requestBodyFilePath("ghost") shouldNotBe null
+    test("has no body file path for an unknown call") {
+        SystemFileStore(root).repository().requestBodyFilePath("ghost") shouldBe null
+    }
+
+    test("has no body file path for a missing or empty body") {
+        val repository = SystemFileStore(root).repository()
+        repository.insert("call", sampleRequest(body = ByteArray(0))).await()
+        repository.insert("call", sampleResponse(body = null)).await()
+
+        repository.requestBodyFilePath("call") shouldBe null
+        repository.responseBodyFilePath("call") shouldBe null
     }
 })
 

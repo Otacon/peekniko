@@ -2,6 +2,7 @@ package peekniko
 
 import peekniko.internal.bodyrenderer.BodyRendererTheme
 import peekniko.internal.bodyrenderer.Color
+import peekniko.internal.bodyrenderer.DistinctTheme
 import peekniko.internal.bodyrenderer.SpannedText
 import peekniko.internal.bodyrenderer.SpannedTextBuilder
 import peekniko.internal.bodyrenderer.SpannedTextBuilderFactory
@@ -27,6 +28,19 @@ internal class SpannedTextBuilderBBText : SpannedTextBuilder {
 
     private fun themeRole(color: Color): String {
         val candidates = listOf(
+            "key" to DistinctTheme.key,
+            "string" to DistinctTheme.string,
+            "integer" to DistinctTheme.integer,
+            "number" to DistinctTheme.number,
+            "boolean" to DistinctTheme.boolean,
+            "nullValue" to DistinctTheme.nullValue,
+            "separator" to DistinctTheme.separator,
+            "tag" to DistinctTheme.tag,
+            "attributeName" to DistinctTheme.attributeName,
+            "attributeValue" to DistinctTheme.attributeValue,
+            "comment" to DistinctTheme.comment,
+            "doctype" to DistinctTheme.doctype,
+            "text" to DistinctTheme.text,
             "Dark.key" to BodyRendererTheme.Dark.key,
             "Dark.string" to BodyRendererTheme.Dark.string,
             "Dark.integer" to BodyRendererTheme.Dark.integer,
