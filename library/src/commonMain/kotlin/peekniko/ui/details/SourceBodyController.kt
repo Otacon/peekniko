@@ -3,7 +3,6 @@ package peekniko.ui.details
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
@@ -14,12 +13,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import peekniko.internal.bodyrenderer.ChunkReader
 import peekniko.internal.bodyrenderer.SpannedText
+import peekniko.internal.coroutines.PeeknikoDispatchers
 import peekniko.ui.details.SourceBodyViewModel.Content
 
 internal class SourceBodyController(
     private val display: Display,
     private val openReader: (Content.Source) -> ChunkReader,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val ioDispatcher: CoroutineDispatcher = PeeknikoDispatchers.IO,
 ) {
 
     internal interface Display {
@@ -95,6 +95,7 @@ internal class SourceBodyController(
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
+            currentCoroutineContext().ensureActive()
             completed = true
             display.showReadError()
         } finally {

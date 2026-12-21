@@ -1,6 +1,7 @@
 package peekniko.internal.io
 
 import kotlinx.io.IOException
+import kotlinx.io.RawSource
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -56,6 +57,8 @@ internal class SystemFileStore(
     }
 
     override fun absolutePath(path: String): String = file(path).toString()
+
+    override fun source(path: String): RawSource = SystemFileSystem.source(file(path))
 
     override fun <T> withLock(block: () -> T): T {
         root.createFolders()

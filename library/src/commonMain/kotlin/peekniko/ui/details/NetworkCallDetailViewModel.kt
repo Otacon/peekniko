@@ -1,6 +1,7 @@
 package peekniko.ui.details
 
 import peekniko.NetworkRepository
+import peekniko.internal.coroutines.PeeknikoDispatchers
 import peekniko.pathAndQueryParams
 import peekniko.internal.support.ViewModel
 import kotlinx.coroutines.flow.StateFlow
@@ -8,14 +9,13 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.SharingStarted
 
 internal class NetworkCallDetailViewModel(
     networkRepository: NetworkRepository,
     transactionId: String?,
-    backgroundDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    backgroundDispatcher: CoroutineDispatcher = PeeknikoDispatchers.Default,
 ) : ViewModel() {
 
     private val _state = when (transactionId) {

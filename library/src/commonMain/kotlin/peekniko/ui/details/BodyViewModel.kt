@@ -1,13 +1,13 @@
 package peekniko.ui.details
 
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import peekniko.NetworkCall
 import peekniko.NetworkRepository
 import peekniko.NetworkResponse
 import peekniko.internal.bodyrenderer.*
+import peekniko.internal.coroutines.PeeknikoDispatchers
 import peekniko.internal.http.contentType
 import peekniko.internal.http.isRasterImageContentType
 import peekniko.internal.support.ViewModel
@@ -19,7 +19,7 @@ internal class BodyViewModel(
     private val bodyRenderer: BodyRenderer,
     transactionId: String,
     private val isRequest: Boolean,
-    backgroundDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    backgroundDispatcher: CoroutineDispatcher = PeeknikoDispatchers.Default,
 ) : ViewModel() {
 
     private val theme = MutableStateFlow(themeProvider.theme)

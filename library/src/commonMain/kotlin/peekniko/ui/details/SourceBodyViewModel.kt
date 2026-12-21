@@ -1,7 +1,6 @@
 package peekniko.ui.details
 
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -11,6 +10,7 @@ import kotlinx.coroutines.flow.stateIn
 import peekniko.NetworkCall
 import peekniko.NetworkRepository
 import peekniko.NetworkResponse
+import peekniko.internal.coroutines.PeeknikoDispatchers
 import peekniko.internal.http.BodySyntax
 import peekniko.internal.http.charset
 import peekniko.internal.http.contentType
@@ -22,7 +22,7 @@ internal class SourceBodyViewModel(
     private val source: NetworkRepository,
     private val transactionId: String,
     private val isRequest: Boolean,
-    backgroundDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    backgroundDispatcher: CoroutineDispatcher = PeeknikoDispatchers.Default,
 ) : ViewModel() {
 
     private val isPrettyPrintEnabled = MutableStateFlow(true)

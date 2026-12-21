@@ -17,14 +17,13 @@ import peekniko.NetworkCallSummary
 import peekniko.NetworkRepository
 import peekniko.NetworkRequest
 import peekniko.NetworkResponse
-
-internal expect fun storageDispatcher(): CoroutineDispatcher
+import peekniko.internal.coroutines.PeeknikoDispatchers
 
 internal const val MAX_IN_MEMORY_CALLS: Int = 100
 
 internal class FileSystemNetworkRepository(
     private val files: NetworkCallFiles,
-    private val dispatcher: CoroutineDispatcher = storageDispatcher(),
+    private val dispatcher: CoroutineDispatcher = PeeknikoDispatchers.IO.limitedParallelism(1),
     private val maxCalls: Int? = null,
 ) : NetworkRepository {
     init {

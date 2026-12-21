@@ -8,6 +8,7 @@ import peekniko.internal.export.ClipboardExporter
 import peekniko.internal.export.CurlClipboardExporter
 import peekniko.internal.export.TextClipboardExporter
 import peekniko.internal.formatting.ReadableTimeFormatter
+import peekniko.internal.io.FileStore
 import peekniko.internal.notifications.Notifications
 import peekniko.internal.notifications.RepositoryNotificationObserver
 import peekniko.internal.notifications.createNotifications
@@ -106,3 +107,6 @@ public object Peekniko {
             isRequest = isRequest,
         )
 }
+
+// A single instance: the views open the body file paths from it, and another MemoryFileStore would be empty.
+internal expect val Peekniko.fileSystemStore: FileStore

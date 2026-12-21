@@ -1,6 +1,8 @@
 package peekniko.internal.io
 
+import kotlinx.io.Buffer
 import kotlinx.io.IOException
+import kotlinx.io.RawSource
 import kotlinx.io.files.FileNotFoundException
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.AtomicReference
@@ -48,6 +50,13 @@ internal class MemoryFileStore : FileStore {
     }
 
     override fun absolutePath(path: String): String? = null
+
+    override fun source(path: String): RawSource {
+        path.requireValidPath()
+        val bytes = files.load()[path] ?: throw FileNotFoundException("No such file: $path")
+        // The stored arrays are never changed, only replaced, so the buffer can copy from it without locking.
+        return Buffer().apply { write(bytes) }
+    }
 
     override fun <T> withLock(block: () -> T): T {
         val thread = currentThreadId()

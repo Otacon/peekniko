@@ -2,7 +2,6 @@ package peekniko.internal.notifications
 
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
@@ -13,6 +12,7 @@ import peekniko.NetworkCall
 import peekniko.NetworkResponse
 import peekniko.Peekniko
 import peekniko.handleNotificationResponse
+import peekniko.internal.coroutines.PeeknikoDispatchers
 import peekniko.isPeeknikoNotification
 import platform.Foundation.NSBundle
 import platform.Foundation.NSSelectorFromString
@@ -45,7 +45,7 @@ internal class IosNotifications : Notifications {
 
     override val callLimit: Int = 5
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val scope = CoroutineScope(SupervisorJob() + PeeknikoDispatchers.Main)
     private val updates = Channel<List<NetworkCall>>(Channel.CONFLATED)
     private val postLock = Mutex()
     private val delegate = PeeknikoNotificationCenterDelegate()

@@ -5,13 +5,12 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import peekniko.bbText
 import peekniko.internal.http.BodySyntax
-import java.io.File
+import peekniko.internal.io.MemoryFileStore
 import java.io.FileNotFoundException
 
 internal class StreamingBodyReaderTest : FunSpec({
 
-    fun tempFile(bytes: ByteArray): String =
-        File.createTempFile("peekniko-body", ".bin").apply { deleteOnExit(); writeBytes(bytes) }.path
+    fun storeWith(bytes: ByteArray) = MemoryFileStore().apply { write("body", bytes) }
 
     fun reader(
         payload: ByteArray,
@@ -21,7 +20,8 @@ internal class StreamingBodyReaderTest : FunSpec({
         tokensPerChunk: Int = 600,
         charsPerChunk: Int = 8 * 1024,
     ) = StreamingBodyReader(
-        filePath = tempFile(payload),
+        fileStore = storeWith(payload),
+        filePath = "body",
         charset = charset,
         syntax = syntax,
         prettyPrint = prettyPrint,
@@ -106,8 +106,7 @@ internal class StreamingBodyReaderTest : FunSpec({
     }
 
     test("fails to read a body file that no longer exists") {
-        val missing = File.createTempFile("peekniko-body", ".bin").apply { delete() }.path
-        val reader = StreamingBodyReader(missing, null, BodySyntax.Json, prettyPrint = false, BodyRendererTheme.Light)
+        val reader = StreamingBodyReader(MemoryFileStore(), "missing", null, BodySyntax.Json, prettyPrint = false, BodyRendererTheme.Light)
         shouldThrow<FileNotFoundException> { reader.next() }
     }
 })

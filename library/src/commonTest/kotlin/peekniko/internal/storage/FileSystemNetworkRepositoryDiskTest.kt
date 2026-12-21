@@ -35,8 +35,9 @@ internal class FileSystemNetworkRepositoryDiskTest : FunSpec(spec@{
         (call.response as NetworkResponse.Response).body!!.decodeToString() shouldBe "response"
     }
 
-    test("body file paths locate the stored request and response body files") {
-        val repository = SystemFileStore(root).repository()
+    test("body file paths locate the stored request and response body files in the store") {
+        val store = SystemFileStore(root)
+        val repository = store.repository()
         repository.insert("call", sampleRequest(body = "request".encodeToByteArray())).await()
         repository.insert("call", sampleResponse(body = "response".encodeToByteArray())).await()
 
@@ -44,8 +45,8 @@ internal class FileSystemNetworkRepositoryDiskTest : FunSpec(spec@{
         val responsePath = repository.responseBodyFilePath("call")!!
 
         requestPath shouldNotBe responsePath
-        SystemFileSystem.metadataOrNull(Path(requestPath))?.size shouldBe "request".length.toLong()
-        SystemFileSystem.metadataOrNull(Path(responsePath))?.size shouldBe "response".length.toLong()
+        store.read(requestPath).decodeToString() shouldBe "request"
+        store.read(responsePath).decodeToString() shouldBe "response"
     }
 
     test("has no body file path for an unknown call") {

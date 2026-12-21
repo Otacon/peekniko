@@ -14,17 +14,21 @@ import android.widget.ImageView
 import androidx.core.os.BundleCompat
 import androidx.core.view.isVisible
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.io.asInputStream
+import kotlinx.io.buffered
+import peekniko.Peekniko
+import peekniko.fileSystemStore
 import peekniko.internal.bodyrenderer.BodyRendererTheme
 import peekniko.internal.bodyrenderer.ChunkReader
 import peekniko.internal.bodyrenderer.SpannedText
 import peekniko.internal.bodyrenderer.StreamingBodyReader
 import peekniko.internal.bodyrenderer.platformText
+import peekniko.internal.coroutines.PeeknikoDispatchers
 import peekniko.library.R
 import peekniko.ui.details.SourceBodyViewModel.Content
 
@@ -115,7 +119,7 @@ internal class SourceBodyView @JvmOverloads constructor(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).also { scope = it }
+        val scope = CoroutineScope(SupervisorJob() + PeeknikoDispatchers.Main.immediate).also { scope = it }
         if (controller.isBound) restoreOffset = maxOf(restoreOffset, firstVisibleOffset())
         controller.attach(scope)
         decodePendingImage()
@@ -159,7 +163,7 @@ internal class SourceBodyView @JvmOverloads constructor(
         val scope = scope ?: return
         imageJob?.cancel()
         imageJob = scope.launch {
-            val bitmap = withContext(Dispatchers.IO) { decodeBitmap(path) }
+            val bitmap = withContext(PeeknikoDispatchers.IO) { decodeBitmap(path) }
             pendingImagePath = null
             if (bitmap != null) showBitmap(bitmap) else showImageError()
         }
@@ -221,6 +225,7 @@ internal class SourceBodyView @JvmOverloads constructor(
     }
 
     private fun openReader(content: Content.Source): ChunkReader = StreamingBodyReader(
+        fileStore = Peekniko.fileSystemStore,
         filePath = content.filePath,
         charset = content.charset,
         syntax = content.syntax,
@@ -242,7 +247,7 @@ internal class SourceBodyView @JvmOverloads constructor(
 }
 
 private fun decodeBitmap(filePath: String): Bitmap? = try {
-    BitmapFactory.decodeFile(filePath)
+    Peekniko.fileSystemStore.source(filePath).buffered().asInputStream().use(BitmapFactory::decodeStream)
 } catch (_: Exception) {
     null
 }
